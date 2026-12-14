@@ -55,15 +55,15 @@ export async function transcribeWithGroq(
         method: "POST",
         headers: { Authorization: `Bearer ${current.key}` },
         body: form,
+        signal: AbortSignal.timeout(110_000),
       });
     } catch (err) {
       lastMessage = (err as Error).message;
-      console.warn(`[Groq] Erro de rede com ${current.name}: ${lastMessage}`);
+      console.warn(`[Groq] Erro de rede com ${current.name}`);
       continue; // ### failover: tenta a proxima chave configurada ###
     }
 
     if (res.ok) {
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
       const data: any = await res.json();
       if (!isUserKey) clearProviderExhausted("groq");
       return {
@@ -72,7 +72,6 @@ export async function transcribeWithGroq(
         duration: data.duration ?? null,
         language: data.language || "pt",
         text: String(data.text || "").trim(),
-        // eslint-disable-next-line @typescript-eslint/no-explicit-any
         segments: Array.isArray(data.segments)
           ? data.segments.map((s: any) => ({ id: s.id, start: s.start, end: s.end, text: s.text }))
           : [],
@@ -82,11 +81,10 @@ export async function transcribeWithGroq(
       };
     }
 
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const body: any = await res.json().catch(() => ({}));
     const msg: string = body?.error?.message || `HTTP ${res.status}`;
     lastMessage = msg;
-    console.warn(`[Groq] HTTP ${res.status} com ${current.name}: ${msg}`);
+    console.warn(`[Groq] HTTP ${res.status} com ${current.name}`);
 
     if (res.status === 429) {
       keyLimited = true;
@@ -153,6 +151,7 @@ export async function validateGroqKey(apiKey: string): Promise<{ valid: boolean;
     const res = await fetch(GROQ_MODELS_URL, {
       headers: { Authorization: `Bearer ${apiKey}` },
       cache: "no-store",
+      signal: AbortSignal.timeout(15_000),
     });
     if (res.ok) return { valid: true, message: "Chave Groq válida e pronta para uso." };
     if (res.status === 429) return { valid: true, message: "Chave válida (no momento com limite de uso atingido)." };

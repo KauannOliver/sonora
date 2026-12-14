@@ -27,14 +27,15 @@ flowchart LR
 npm install
 npm run dev
 ```
-Use a maintained Node.js LTS release. `npm run build` produces the local production build; it does not publish it.
-Copy `.env.example` to `.env.local` only if using server defaults. The optional Python helper requires `groq` and `requests`, and reads `GROQ_API_KEY` or `GROQ_API_KEYS` from the environment.
+Use Node.js 22 or 24. `npm run build` produces the local production build. Copy `.env.example` to `.env.local` and configure Upstash Redis for request limits and quotas. Files larger than 4 MB additionally require a private Vercel Blob store. Provider keys can be configured on the server or entered by visitors. The optional Python helper requires `groq` and `requests`, and reads `GROQ_API_KEY` or `GROQ_API_KEYS` from the environment.
 
 ## Configuration
 
 Environment names declared by the included examples (values must be supplied locally):
 
-`ELEVENLABS_API_KEY`, `FREE_TRANSCRIPTIONS_PER_DAY`, `FREE_TTS_CHARS_PER_DAY`, `GROQ_API_KEYS`.
+`ELEVENLABS_API_KEY`, `GROQ_API_KEYS`, `FREE_TRANSCRIPTIONS_PER_DAY`, `FREE_TTS_CHARS_PER_DAY`, `UPSTASH_REDIS_REST_URL`, `UPSTASH_REDIS_REST_TOKEN`, `BLOB_READ_WRITE_TOKEN`, `CRON_SECRET`. The Vercel Upstash integration can supply `KV_REST_API_URL` and `KV_REST_API_TOKEN` in place of the Upstash variables.
+
+Daily quotas reset at midnight UTC. The default site limits are 10,000 characters and 50 transcriptions per day, with visitor limits of 1,000 characters and 10 transcriptions. A reservation is counted before contacting the provider. Temporary private audio is deleted after retrieval and a daily cron removes abandoned uploads older than one hour. The Vercel project needs a private Blob store and a Redis database before deployment.
 
 ## Boundaries and limitations
 

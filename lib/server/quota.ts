@@ -8,28 +8,21 @@ const SERVICE_PROVIDER: Record<Service, Provider> = {
   transcribe: "groq",
 };
 
-interface VisitorUsage {
-  day: string;
-  tts: number;
-  transcribe: number;
-}
-
 interface QuotaStore {
-  visitors: Map<string, VisitorUsage>;
   exhausted: Partial<Record<Provider, number>>;
 }
 
 const g = globalThis as unknown as { __sonoraQuota?: QuotaStore };
-const store: QuotaStore = g.__sonoraQuota ?? { visitors: new Map(), exhausted: {} };
+const store: QuotaStore = g.__sonoraQuota ?? { exhausted: {} };
 g.__sonoraQuota = store;
 
-// ### leitura segura de variaveis de ambiente com valor padrao ###
 function readLimit(envName: string, fallback: number): number {
-  const n = Number(process.env[envName]);
-  return Number.isFinite(n) && n >= 0 ? n : fallback;
+  const raw = process.env[envName];
+  if (!raw) return fallback;
+  const value = Number(raw);
+  return Number.isSafeInteger(value) && value >= 0 ? value : fallback;
 }
 
-// ### limites diarios gratuitos do portal sonora por visitante ###
 export function getLimits(): Record<Service, number> {
   return {
     tts: readLimit("FREE_TTS_CHARS_PER_DAY", 1000),
@@ -37,34 +30,10 @@ export function getLimits(): Record<Service, number> {
   };
 }
 
-// ### data atual em formato iso yyyy-mm-dd ###
-function today(): string {
-  return new Date().toISOString().slice(0, 10);
-}
-
-// ### calcula a proxima virada de dia em utc para renovar cotas ###
 export function nextResetDate(): Date {
-  const d = new Date();
-  d.setUTCHours(24, 0, 0, 0);
-  return d;
-}
-
-// ### recupera ou inicializa a contagem de uso do visitante no dia ###
-function getVisitor(clientId: string): VisitorUsage {
-  const day = today();
-  let v = store.visitors.get(clientId);
-  if (!v || v.day !== day) {
-    v = { day, tts: 0, transcribe: 0 };
-    store.visitors.set(clientId, v);
-  }
-
-  // ### limpeza periodica de registros antigos para prevencao de vazamento de memoria ###
-  if (store.visitors.size > 5000) {
-    for (const [id, usage] of store.visitors) {
-      if (usage.day !== day) store.visitors.delete(id);
-    }
-  }
-  return v;
+  const date = new Date();
+  date.setUTCHours(24, 0, 0, 0);
+  return date;
 }
 
 // ### verifica se a chave integrada do site esta temporariamente esgotada ###
@@ -96,29 +65,65 @@ export function clearProviderExhausted(provider: Provider) {
   delete store.exhausted[provider];
 }
 
-// ### retorna as informacoes de cota atualizadas para um servico especifico ###
-export function getQuota(clientId: string, service: Service): QuotaInfo {
+const RESERVE_SCRIPT = `
+local visitor = tonumber(redis.call('GET', KEYS[1]) or '0')
+local global = tonumber(redis.call('GET', KEYS[2]) or '0')
+local amount = tonumber(ARGV[1])
+if visitor + amount > tonumber(ARGV[2]) or global + amount > tonumber(ARGV[3]) then
+  return {0, visitor, global}
+end
+visitor = redis.call('INCRBY', KEYS[1], amount)
+global = redis.call('INCRBY', KEYS[2], amount)
+redis.call('EXPIRE', KEYS[1], ARGV[4])
+redis.call('EXPIRE', KEYS[2], ARGV[4])
+return {1, visitor, global}
+`;
+
+export async function redisCommand(command: unknown[]): Promise<unknown> {
+  const url = process.env.UPSTASH_REDIS_REST_URL || process.env.KV_REST_API_URL;
+  const token = process.env.UPSTASH_REDIS_REST_TOKEN || process.env.KV_REST_API_TOKEN;
+  if (!url || !token) throw new Error("Controle de cotas indisponível");
+  const response = await fetch(url, {
+    method: "POST",
+    headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
+    body: JSON.stringify(command),
+    cache: "no-store",
+    signal: AbortSignal.timeout(5000),
+  });
+  if (!response.ok) throw new Error("Controle de cotas indisponível");
+  const data = await response.json();
+  if (data.error) throw new Error("Controle de cotas indisponível");
+  return data.result;
+}
+
+async function keys(clientId: string, service: Service): Promise<[string, string]> {
+  const bytes = new TextEncoder().encode(clientId);
+  const hash = await crypto.subtle.digest("SHA-256", bytes);
+  const id = Array.from(new Uint8Array(hash), b => b.toString(16).padStart(2, "0")).join("");
+  const date = new Date().toISOString().slice(0, 10);
+  return [`sonora:quota:${date}:${service}:${id}`, `sonora:quota:${date}:${service}:global`];
+}
+
+export async function reserveQuota(clientId: string, service: Service, amount: number): Promise<QuotaInfo> {
   const limit = getLimits()[service];
-  const used = getVisitor(clientId)[service];
-  return {
-    used,
-    limit,
-    remaining: Math.max(0, limit - used),
-    providerExhausted: isProviderExhausted(SERVICE_PROVIDER[service]),
-  };
+  const globalLimit = service === "tts" ? 10000 : 50;
+  const keyNames = await keys(clientId, service);
+  const ttl = Math.max(1, Math.ceil((nextResetDate().getTime() - Date.now()) / 1000));
+  const result = await redisCommand(["EVAL", RESERVE_SCRIPT, 2, ...keyNames, amount, limit, globalLimit, ttl]) as number[];
+  const used = Number(result[1]);
+  return { used, limit, remaining: result[0] ? Math.max(0, limit - used) : 0, providerExhausted: !result[0] || isProviderExhausted(SERVICE_PROVIDER[service]) };
 }
 
-// ### computa o consumo de caracteres ou transcricoes do visitante ###
-export function consumeQuota(clientId: string, service: Service, amount: number) {
-  const v = getVisitor(clientId);
-  v[service] += amount;
+export async function getQuota(clientId: string, service: Service): Promise<QuotaInfo> {
+  const limit = getLimits()[service];
+  const keyNames = await keys(clientId, service);
+  const result = await redisCommand(["MGET", ...keyNames]) as (string | null)[];
+  const used = Number(result[0] || 0);
+  const globalLimit = service === "tts" ? 10000 : 50;
+  return { used, limit, remaining: Math.max(0, Math.min(limit - used, globalLimit - Number(result[1] || 0))), providerExhausted: isProviderExhausted(SERVICE_PROVIDER[service]) };
 }
 
-// ### consolida o relatorio de uso para resposta da rota de consumo ###
-export function getUsage(clientId: string): UsageResponse {
-  return {
-    tts: getQuota(clientId, "tts"),
-    transcribe: getQuota(clientId, "transcribe"),
-    resetsAt: nextResetDate().toISOString(),
-  };
+export async function getUsage(clientId: string): Promise<UsageResponse> {
+  const [tts, transcribe] = await Promise.all([getQuota(clientId, "tts"), getQuota(clientId, "transcribe")]);
+  return { tts, transcribe, resetsAt: nextResetDate().toISOString() };
 }

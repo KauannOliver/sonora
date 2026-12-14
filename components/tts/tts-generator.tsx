@@ -128,7 +128,7 @@ export function TtsGenerator() {
     try {
       const res = await fetch("/api/voices", {
         headers: {
-          ...getKeyHeaders(),
+          ...getKeyHeaders("elevenlabs"),
         },
         cache: "no-store",
       });
@@ -192,7 +192,7 @@ export function TtsGenerator() {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
-          ...getKeyHeaders(),
+          ...getKeyHeaders("elevenlabs"),
         },
         body: JSON.stringify({
           text: trimmed,

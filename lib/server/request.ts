@@ -1,7 +1,7 @@
 import { USER_KEY_HEADERS } from "@/lib/constants";
 import type { Provider } from "@/types/api";
 import { ApiError } from "./errors";
-import { checkRateLimit } from "./rate-limit";
+import { redisCommand } from "./quota";
 
 /** Identifica o visitante pelo IP (atrás de proxy usa x-forwarded-for). */
 export function getClientId(req: Request): string {
@@ -23,16 +23,11 @@ export function getUserKey(req: Request, provider: Provider): string | null {
   return key;
 }
 
-export function enforceRateLimit(id: string, limit: number) {
-  const r = checkRateLimit(id, limit);
-  if (!r.success) {
-    const retry = Math.ceil((r.resetTime - Date.now()) / 1000);
-    throw new ApiError(
-      429,
-      "RATE_LIMIT",
-      `Muitas solicitações em pouco tempo. Aguarde ${retry}s e tente novamente.`,
-      undefined,
-      retry
-    );
+export async function enforceRateLimit(id: string, limit: number) {
+  const hash = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(id));
+  const key = Array.from(new Uint8Array(hash), b => b.toString(16).padStart(2, "0")).join("");
+  const count = Number(await redisCommand(["EVAL", "local n=redis.call('INCR',KEYS[1]); if n == 1 then redis.call('EXPIRE',KEYS[1],60) end; return n", 1, `sonora:rate:${key}`]));
+  if (count > limit) {
+    throw new ApiError(429, "RATE_LIMIT", "Muitas solicitações. Aguarde um minuto e tente novamente.", undefined, 60);
   }
 }

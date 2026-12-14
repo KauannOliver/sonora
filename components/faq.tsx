@@ -29,7 +29,7 @@ const FAQS = [
   },
   {
     q: "O Sonora Scribe censura gírias, interjeições ou palavrões?",
-    a: "Não! O motor Whisper Large v3 opera com calibração profunda para o Português do Brasil em modo 100% verbatim. Cada expressão coloquial, sotaque regional, interjeição e termo informal é fielmente registrado sem nenhuma autocensura.",
+    a: "O Sonora solicita uma transcrição literal em português brasileiro. A precisão depende do áudio, do idioma e das condições de gravação. Revise o resultado com o áudio original.",
   },
   {
     q: "Como recebo o arquivo consolidado de transcrições?",

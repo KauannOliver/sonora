@@ -2,9 +2,10 @@
 import { synthesize } from "@/lib/server/elevenlabs";
 import { ApiError, toErrorResponse } from "@/lib/server/errors";
 import { getDefaultElevenLabsKey } from "@/lib/server/keys";
-import { consumeQuota, getQuota, isProviderExhausted } from "@/lib/server/quota";
+import { reserveQuota, isProviderExhausted } from "@/lib/server/quota";
 import { enforceRateLimit, getClientId, getUserKey } from "@/lib/server/request";
 import { generateAudioFilename } from "@/lib/utils";
+import { TTS_CONFIG } from "@/lib/constants";
 
 export const dynamic = "force-dynamic";
 
@@ -14,9 +15,8 @@ export async function POST(req: Request) {
     const userKey = getUserKey(req, "elevenlabs");
 
     // ### limite de requisicoes simultaneas para protecao ###
-    enforceRateLimit(`tts:${clientId}`, userKey ? 30 : 10);
+    await enforceRateLimit(`tts:${clientId}`, userKey ? 30 : 10);
 
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
     let body: any;
     try {
       body = await req.json();
@@ -33,7 +33,11 @@ export async function POST(req: Request) {
     }
 
     const chars = text.trim().length;
+    if (chars > TTS_CONFIG.maxCharacters) {
+      throw new ApiError(400, "BAD_REQUEST", "O texto excede o limite permitido.");
+    }
     let apiKey = userKey;
+    let remaining: number | undefined;
 
     // ### sem chave pessoal: usa a chave padrao do sonora com respeito a cota gratuita ###
     if (!apiKey) {
@@ -47,19 +51,16 @@ export async function POST(req: Request) {
         );
       }
 
-      const quota = getQuota(clientId, "tts");
-      if (chars > quota.remaining) {
+      const quota = await reserveQuota(clientId, "tts", chars);
+      if (quota.providerExhausted) {
         throw new ApiError(
           402,
           "FREE_LIMIT_REACHED",
-          quota.remaining === 0
-            ? `Você já usou os ${quota.limit.toLocaleString("pt-BR")} caracteres gratuitos de hoje. Cadastre sua própria chave ElevenLabs para continuar.`
-            : `Este texto tem ${chars.toLocaleString("pt-BR")} caracteres, mas restam ${quota.remaining.toLocaleString(
-                "pt-BR"
-              )} caracteres gratuitos hoje. Reduza o texto ou cadastre sua própria chave ElevenLabs.`,
+          "A cota gratuita disponível para este texto foi atingida. Reduza o texto ou use sua própria chave ElevenLabs.",
           "elevenlabs"
         );
       }
+      remaining = quota.remaining;
     }
 
     const audio = await synthesize({ apiKey, isUserKey: !!userKey }, { text, voiceId, voiceSettings });
@@ -67,13 +68,11 @@ export async function POST(req: Request) {
     const headers: Record<string, string> = {
       "Content-Type": "audio/mpeg",
       "Content-Disposition": `inline; filename="${generateAudioFilename()}"`,
-      "Content-Length": audio.byteLength.toString(),
       "Cache-Control": "no-store",
     };
 
     if (!userKey) {
-      consumeQuota(clientId, "tts", chars);
-      headers["X-Free-Remaining"] = String(getQuota(clientId, "tts").remaining);
+      headers["X-Free-Remaining"] = String(remaining);
     }
 
     return new Response(audio, { status: 200, headers });

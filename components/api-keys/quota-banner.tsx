@@ -11,10 +11,14 @@ interface QuotaBannerProps {
 }
 
 export function QuotaBanner({ provider }: QuotaBannerProps) {
-  const { hasKey, usage, openModal } = useApiKeys();
+  const { hasKey, usage, openModal, usageUnavailable } = useApiKeys();
 
   const isCustom = hasKey(provider);
   const quota = provider === "elevenlabs" ? usage?.tts : usage?.transcribe;
+
+  if (usageUnavailable) {
+    return <p role="status" className="rounded-xl border border-amber-500/30 bg-amber-500/10 p-3 text-xs text-amber-200">O serviço está temporariamente indisponível. Tente novamente em instantes.</p>;
+  }
 
   // ### estado com chave propria ativada pelo usuario ###
   if (isCustom) {
@@ -23,7 +27,7 @@ export function QuotaBanner({ provider }: QuotaBannerProps) {
         <div className="flex items-center gap-2">
           <CheckCircle2 className="w-4 h-4 text-emerald-400 flex-shrink-0" />
           <span>
-            <strong>Sua chave própria de {provider === "elevenlabs" ? "ElevenLabs" : "Groq"} está ativa:</strong> você tem uso ilimitado direto na sua conta.
+            <strong>Sua chave própria de {provider === "elevenlabs" ? "ElevenLabs" : "Groq"} está ativa:</strong> o uso segue os limites da sua conta.
           </span>
         </div>
         <button

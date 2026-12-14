@@ -1,0 +1,5 @@
+# estado ao vivo do painel — não versionar
+progress.json
+progress.js
+.progress.lock
+*.tmp

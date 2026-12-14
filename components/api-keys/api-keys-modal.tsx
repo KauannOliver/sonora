@@ -1,7 +1,7 @@
 // ### componente de modal para gerenciamento e teste de chaves de api pessoais ###
 "use client";
 
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import { useApiKeys } from "./api-keys-context";
 import { PROVIDERS } from "@/lib/constants";
 import { maskKey } from "@/lib/utils";
@@ -33,6 +33,8 @@ export function ApiKeysModal() {
 
   const [currentProvider, setCurrentProvider] = useState<Provider>(initialProvider);
   const [inputValue, setInputValue] = useState("");
+  const [remember, setRemember] = useState(false);
+  const dialogRef = useRef<HTMLDivElement>(null);
   const [isValidating, setIsValidating] = useState(false);
   const [validationResult, setValidationResult] = useState<{
     success: boolean;
@@ -51,6 +53,25 @@ export function ApiKeysModal() {
     setValidationResult(null);
     setIsSavedFeedback(false);
   }, [currentProvider, keys, isModalOpen]);
+
+  useEffect(() => {
+    if (!isModalOpen) return;
+    const previous = document.activeElement as HTMLElement | null;
+    const dialog = dialogRef.current;
+    dialog?.querySelector<HTMLElement>("button")?.focus();
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") { closeModal(); return; }
+      if (event.key !== "Tab" || !dialog) return;
+      const controls = Array.from(dialog.querySelectorAll<HTMLElement>('button:not([disabled]), input:not([disabled]), a[href]'));
+      if (!controls.length) return;
+      const first = controls[0];
+      const last = controls[controls.length - 1];
+      if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last.focus(); }
+      else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first.focus(); }
+    };
+    document.addEventListener("keydown", onKeyDown);
+    return () => { document.removeEventListener("keydown", onKeyDown); previous?.focus(); };
+  }, [isModalOpen, closeModal]);
 
   if (!isModalOpen) return null;
 
@@ -100,7 +121,7 @@ export function ApiKeysModal() {
   const handleSave = () => {
     const key = inputValue.trim();
     if (!key) return;
-    saveKey(currentProvider, key);
+    saveKey(currentProvider, key, remember);
     setIsSavedFeedback(true);
     setTimeout(() => {
       setIsSavedFeedback(false);
@@ -117,7 +138,7 @@ export function ApiKeysModal() {
   return (
     // ### container modal com backdrop blur e animacao suave ###
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-md animate-fade-in">
-      <div className="card-glass rounded-3xl w-full max-w-2xl border border-white/10 shadow-2xl flex flex-col max-h-[90vh] overflow-hidden bg-obsidian-900/95">
+      <div ref={dialogRef} role="dialog" aria-modal="true" aria-label="Chaves de API" className="card-glass rounded-3xl w-full max-w-2xl border border-white/10 shadow-2xl flex flex-col max-h-[90vh] overflow-hidden bg-obsidian-900/95">
         {/* ### cabecalho do modal com botao de fechar ### */}
         <div className="p-6 border-b border-white/10 flex items-start justify-between gap-4">
           <div className="flex items-center gap-3">
@@ -129,7 +150,7 @@ export function ApiKeysModal() {
                 Gerenciador de Chaves Sonora
               </h2>
               <p className="text-xs text-slate-400 mt-0.5">
-                Use os limites gratuitos integrados ou insira sua chave própria para capacidade ilimitada.
+                Use a cota do Sonora ou informe sua chave de provedor.
               </p>
             </div>
           </div>
@@ -207,7 +228,7 @@ export function ApiKeysModal() {
 
             <div className="text-xs text-slate-400">
               {isCustomKeyActive ? (
-                <span className="text-emerald-400 font-medium">Uso ilimitado (sua cota)</span>
+                <span className="text-emerald-400 font-medium">Uso conforme os limites da sua conta</span>
               ) : (
                 <span className="text-slate-400">{info.freeTier}</span>
               )}
@@ -318,11 +339,12 @@ export function ApiKeysModal() {
             )}
           </div>
 
-          {/* ### termo de privacidade localstorage ### */}
+          <label className="flex items-center gap-2 text-sm text-slate-300"><input type="checkbox" checked={remember} onChange={(event) => setRemember(event.target.checked)} /> Manter chave neste navegador</label>
+          {/* Informação sobre credenciais */}
           <div className="p-3.5 rounded-xl border border-white/5 bg-white/[0.02] flex items-start gap-2.5 text-[11px] text-slate-400">
             <ShieldCheck className="w-4 h-4 text-emerald-400 flex-shrink-0 mt-0.5" />
             <span>
-              <strong>Privacidade total:</strong> sua chave é gravada exclusivamente no armazenamento local do seu navegador (LocalStorage) e enviada de forma criptografada apenas nas suas próprias requisições. Ela nunca é salva no servidor.
+              A chave fica nesta sessão e é enviada ao servidor para acessar o provedor. Você pode optar por mantê-la neste navegador.
             </span>
           </div>
         </div>

@@ -1,0 +1,669 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Painel de execução</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    color-scheme: light;
+    --bg: #f2f4f7;
+    --surface: #ffffff;
+    --ink: #16202b;
+    --ink-2: #4c5866;
+    --line: #d9dfe6;
+    --line-strong: #b9c2cc;
+    --signal: #2f55d4;
+    --signal-soft: #e5ebfd;
+    --done: #157a4f;
+    --done-soft: #e1f3ea;
+    --wait: #8a5300;
+    --wait-fill: #f2b233;
+    --wait-soft: #fdf1d8;
+    --block: #b3261e;
+    --block-soft: #fbe6e4;
+    --radius-l: 14px;
+    --radius-s: 6px;
+    --font: "Schibsted Grotesk", system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      color-scheme: dark;
+      --bg: #0f141a; --surface: #161d26; --ink: #e6ebf0; --ink-2: #9ba8b6;
+      --line: #263140; --line-strong: #3a4757;
+      --signal: #93a8ff; --signal-soft: #1c2645;
+      --done: #5cc892; --done-soft: #13281e;
+      --wait: #f5be4f; --wait-fill: #f2b233; --wait-soft: #2c2312;
+      --block: #ff8b80; --block-soft: #2e1616;
+    }
+  }
+  :root[data-theme="dark"] {
+    color-scheme: dark;
+    --bg: #0f141a; --surface: #161d26; --ink: #e6ebf0; --ink-2: #9ba8b6;
+    --line: #263140; --line-strong: #3a4757;
+    --signal: #93a8ff; --signal-soft: #1c2645;
+    --done: #5cc892; --done-soft: #13281e;
+    --wait: #f5be4f; --wait-fill: #f2b233; --wait-soft: #2c2312;
+    --block: #ff8b80; --block-soft: #2e1616;
+  }
+
+  * { box-sizing: border-box; }
+  :root { padding-top: env(safe-area-inset-top, 0px); padding-bottom: env(safe-area-inset-bottom, 0px); }
+  html, body { margin: 0; }
+  body {
+    background: var(--bg);
+    color: var(--ink);
+    font-family: var(--font);
+    font-size: 15px;
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+    font-variant-numeric: tabular-nums;
+  }
+  .wrap { max-width: 1180px; margin: 0 auto; padding: 28px clamp(16px, 4vw, 40px) 48px; }
+  h1, h2, h3, p { margin: 0; }
+  button { font: inherit; color: inherit; }
+  :focus-visible { outline: 2px solid var(--signal); outline-offset: 2px; border-radius: 4px; }
+  .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+  /* Aviso no topo */
+  .banner {
+    display: flex; gap: 12px; align-items: flex-start;
+    padding: 14px 18px; border-radius: var(--radius-l); margin-bottom: 22px;
+    background: var(--signal-soft); color: var(--ink); border: 1px solid transparent;
+  }
+  .banner[hidden] { display: none; }
+  .banner strong { display: block; font-weight: 600; }
+  .banner p { color: var(--ink-2); }
+  .banner .b-icon { flex: none; width: 22px; height: 22px; margin-top: 1px; }
+  .banner--wait { background: var(--wait-soft); border-color: var(--wait-fill); }
+  .banner--wait .b-icon { color: var(--wait); }
+  .banner--block { background: var(--block-soft); border-color: var(--block); }
+  .banner--block .b-icon { color: var(--block); }
+  .banner--paused, .banner--stale { background: var(--surface); border-color: var(--line-strong); }
+  .banner--demo .b-icon { color: var(--signal); }
+  .banner code { white-space: nowrap; font-size: 13px; background: var(--surface); padding: 1px 6px; border-radius: 4px; }
+
+  /* Cabeçalho */
+  .top { display: flex; justify-content: space-between; gap: 24px; align-items: flex-start; flex-wrap: wrap; }
+  .project { color: var(--ink-2); font-size: 14px; }
+  h1 { font-size: clamp(24px, 3.2vw, 34px); line-height: 1.15; font-weight: 700; letter-spacing: -0.02em; margin-top: 4px; max-width: 26ch; }
+  .spec-path { color: var(--ink-2); font-size: 13px; margin-top: 6px; word-break: break-all; }
+  .live { display: inline-flex; align-items: center; gap: 8px; font-size: 14px; color: var(--ink-2); padding: 6px 12px; border: 1px solid var(--line); border-radius: 999px; background: var(--surface); white-space: nowrap; }
+  .live .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--line-strong); }
+  .live--on .dot { background: var(--done); box-shadow: 0 0 0 0 color-mix(in srgb, var(--done) 60%, transparent); animation: beat 2s infinite; }
+  .live--late .dot { background: var(--wait-fill); }
+  @keyframes beat { 0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--done) 55%, transparent); } 70% { box-shadow: 0 0 0 7px transparent; } 100% { box-shadow: 0 0 0 0 transparent; } }
+
+  /* Fases do ciclo SDD */
+  .phases { list-style: none; padding: 0 0 4px; margin: 22px 0 0; display: flex; gap: 0; font-size: 13px; overflow-x: auto; scrollbar-width: thin; }
+  .phases li { flex: none; }
+  .phases li { display: flex; align-items: center; color: var(--ink-2); }
+  .phases li + li::before { content: ""; width: 22px; height: 1px; background: var(--line-strong); margin: 0 8px; }
+  .phases .ph { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 999px; }
+  .phases .ph svg { width: 13px; height: 13px; }
+  .phases .is-past .ph { color: var(--done); }
+  .phases .is-now .ph { background: var(--signal); color: var(--surface); font-weight: 600; }
+
+  /* Visão geral: percentual + régua do plano */
+  .overview { margin-top: 30px; display: grid; grid-template-columns: auto 1fr; gap: 10px 32px; align-items: end; }
+  .ov-pct { font-size: clamp(44px, 6vw, 64px); font-weight: 700; letter-spacing: -0.04em; line-height: 0.9; }
+  .ov-pct small { font-size: 0.45em; font-weight: 600; letter-spacing: 0; margin-left: 2px; color: var(--ink-2); }
+  .ov-text { display: flex; justify-content: space-between; gap: 16px; flex-wrap: wrap; color: var(--ink-2); font-size: 14px; }
+  .ov-text b { color: var(--ink); font-weight: 600; }
+  .rail { grid-column: 1 / -1; display: flex; gap: 3px; height: 16px; margin-top: 4px; }
+  .seg { position: relative; flex: 1 1 0; min-width: 6px; border-radius: 4px; background: var(--line); overflow: hidden; cursor: default; }
+  .seg i { position: absolute; inset: 0 auto 0 0; background: var(--done); border-radius: inherit; transition: width .6s ease; }
+  .seg--active i { background: var(--signal); background-image: repeating-linear-gradient(-45deg, transparent 0 6px, rgba(255,255,255,.22) 6px 12px); background-size: 34px 34px; animation: slide 1.2s linear infinite; }
+  .seg--blocked { background: var(--block-soft); outline: 1px solid var(--block); outline-offset: -1px; }
+  .seg--blocked i { background: var(--block); opacity: .55; }
+  .seg--skipped { background: repeating-linear-gradient(-45deg, var(--line) 0 3px, transparent 3px 6px); }
+  @keyframes slide { to { background-position: 34px 0; } }
+  .rail-legend { grid-column: 1 / -1; display: flex; gap: 18px; flex-wrap: wrap; font-size: 13px; color: var(--ink-2); }
+  .rail-legend span::before { content: ""; display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; background: var(--k); }
+
+  /* Executando agora */
+  .now { margin-top: 30px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-l); padding: clamp(18px, 3vw, 28px); display: grid; grid-template-columns: minmax(0, 1fr) 220px; gap: 28px; }
+  .now-label { font-size: 14px; color: var(--signal); font-weight: 600; display: flex; align-items: center; gap: 8px; }
+  .now-label .pulse { width: 8px; height: 8px; border-radius: 50%; background: var(--signal); animation: blink 1.4s ease-in-out infinite; }
+  @keyframes blink { 50% { opacity: .25; } }
+  .now h2 { font-size: clamp(20px, 2.4vw, 26px); line-height: 1.25; font-weight: 700; letter-spacing: -0.015em; margin-top: 8px; }
+  .now .who { color: var(--ink-2); font-size: 14px; margin-top: 4px; }
+  .now .step { margin-top: 18px; padding-left: 14px; border-left: 3px solid var(--signal); font-size: 16px; }
+  .now .step span { display: block; font-size: 13px; color: var(--ink-2); }
+  .bar { height: 10px; border-radius: 99px; background: var(--line); overflow: hidden; margin-top: 20px; }
+  .bar i { display: block; height: 100%; width: 0; background: var(--signal); border-radius: inherit; transition: width .6s ease; }
+  .bar--indet i { width: 35% !important; animation: indet 1.6s ease-in-out infinite; }
+  @keyframes indet { 0% { transform: translateX(-100%); } 100% { transform: translateX(290%); } }
+  .facts { display: flex; flex-wrap: wrap; gap: 6px 22px; margin-top: 10px; font-size: 13px; color: var(--ink-2); }
+  .facts b { color: var(--ink); font-weight: 600; }
+  .checklist { list-style: none; padding: 0; margin: 0; display: grid; gap: 8px; align-content: start; font-size: 14px; }
+  .checklist li { display: grid; grid-template-columns: 18px 1fr; gap: 8px; color: var(--ink-2); }
+  .checklist li.ok { color: var(--ink); }
+  .checklist li.cur { color: var(--signal); font-weight: 500; }
+  .checklist svg { width: 18px; height: 18px; margin-top: 1px; }
+  .checklist-title { font-size: 13px; color: var(--ink-2); margin-bottom: 10px; }
+  .also { grid-column: 1 / -1; border-top: 1px solid var(--line); padding-top: 14px; font-size: 14px; color: var(--ink-2); display: flex; gap: 8px 20px; flex-wrap: wrap; }
+  .also b { color: var(--ink); font-weight: 600; }
+  .now--idle { grid-template-columns: 1fr; }
+  .now--idle .now-label { color: var(--ink-2); }
+  .now--done .now-label { color: var(--done); }
+  .now--wait { border-color: var(--wait-fill); }
+  .now--wait .now-label { color: var(--wait); }
+
+  /* Colunas: trilha + registro */
+  .cols { margin-top: 34px; display: grid; grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr); gap: 40px; }
+  .sec-h { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; margin-bottom: 14px; }
+  .sec-h h2 { font-size: 18px; font-weight: 700; letter-spacing: -0.01em; }
+  .sec-h p { font-size: 13px; color: var(--ink-2); }
+
+  .track { list-style: none; padding: 0; margin: 0; }
+  .st { position: relative; padding: 0 0 18px 40px; }
+  .st::before { content: ""; position: absolute; left: 11px; top: 24px; bottom: 0; width: 2px; background: var(--line); }
+  .st:last-child::before { display: none; }
+  .st--done::before { background: var(--done); }
+  .node { position: absolute; left: 0; top: 2px; width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center; background: var(--bg); border: 2px solid var(--line-strong); }
+  .node svg { width: 14px; height: 14px; }
+  .st--done .node { background: var(--done); border-color: var(--done); color: var(--surface); }
+  .st--active .node { border: none; background: conic-gradient(var(--signal) calc(var(--p) * 1%), var(--line) 0); }
+  .st--active .node::after { content: ""; width: 14px; height: 14px; border-radius: 50%; background: var(--bg); }
+  .st--blocked .node { background: var(--block); border-color: var(--block); color: var(--surface); }
+  .st--skipped .node { border-style: dashed; }
+  .st-head { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 4px 10px; align-items: baseline; width: 100%; text-align: left; background: none; border: 0; padding: 2px 0; cursor: pointer; }
+  .st-id { font-size: 13px; font-weight: 600; color: var(--ink-2); }
+  .st-title { font-weight: 500; }
+  .st--done .st-title { color: var(--ink-2); }
+  .st--active .st-title { font-weight: 700; }
+  .st--skipped .st-title { text-decoration: line-through; color: var(--ink-2); }
+  .st-pct { font-size: 14px; font-weight: 600; }
+  .st--active .st-pct { color: var(--signal); }
+  .st--done .st-pct { color: var(--done); }
+  .st-sub { grid-column: 2 / -1; font-size: 13px; color: var(--ink-2); display: flex; flex-wrap: wrap; gap: 2px 14px; }
+  .st--blocked .st-sub .why { color: var(--block); font-weight: 500; }
+  .st-bar { height: 4px; border-radius: 99px; background: var(--line); margin-top: 8px; overflow: hidden; }
+  .st-bar i { display: block; height: 100%; background: var(--signal); border-radius: inherit; transition: width .6s ease; }
+  .st--blocked .st-bar i { background: var(--block); }
+  .st--done .st-bar { display: none; }
+  .st--pending .st-bar, .st--skipped .st-bar { display: none; }
+  .st-body { margin-top: 10px; padding: 12px 14px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-s); font-size: 14px; }
+  .st-body .checklist { gap: 6px; }
+  .st-body .note { color: var(--ink-2); margin-top: 8px; }
+  .chev { width: 14px; height: 14px; color: var(--ink-2); transition: transform .2s; display: inline-block; vertical-align: -2px; margin-left: 4px; }
+  .st-head[aria-expanded="true"] .chev { transform: rotate(180deg); }
+
+  .log { list-style: none; padding: 0; margin: 0; max-height: 620px; overflow: auto; }
+  .log li { display: grid; grid-template-columns: 62px 1fr; gap: 10px; padding: 9px 0; border-bottom: 1px solid var(--line); font-size: 14px; }
+  .log time { color: var(--ink-2); font-size: 13px; }
+  .log .tag { font-size: 12px; font-weight: 600; color: var(--ink-2); margin-right: 6px; }
+  .log .t-done { color: var(--done); }
+  .log .t-block { color: var(--block); }
+  .log .t-wait { color: var(--wait); }
+  .log .t-start { color: var(--signal); }
+  .log li.fresh { animation: fresh 1.8s ease-out; }
+  @keyframes fresh { from { background: var(--signal-soft); } to { background: transparent; } }
+  .empty { color: var(--ink-2); font-size: 14px; padding: 12px 0; }
+
+  footer { margin-top: 40px; padding-top: 16px; border-top: 1px solid var(--line); display: flex; justify-content: space-between; gap: 16px; flex-wrap: wrap; font-size: 13px; color: var(--ink-2); }
+  .theme-btn { background: none; border: 1px solid var(--line); border-radius: 999px; padding: 4px 12px; cursor: pointer; color: var(--ink-2); }
+
+  @media (max-width: 860px) {
+    .cols { grid-template-columns: 1fr; }
+    .now { grid-template-columns: 1fr; }
+    .overview { grid-template-columns: 1fr; }
+    #trackHint { display: none; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation: none !important; transition: none !important; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="banner" id="banner" role="status" hidden></div>
+
+  <header class="top">
+    <div>
+      <p class="project" id="project">Carregando…</p>
+      <h1 id="title">Painel de execução</h1>
+      <p class="spec-path" id="spec" hidden></p>
+    </div>
+    <p class="live" id="live"><span class="dot" aria-hidden="true"></span><span id="liveText">Procurando dados…</span></p>
+  </header>
+
+  <ol class="phases" id="phases" aria-label="Fases do ciclo SDD"></ol>
+
+  <section class="overview" aria-label="Progresso geral">
+    <p class="ov-pct"><span id="ovPct">0</span><small>%</small></p>
+    <div class="ov-text">
+      <p id="ovCount"></p>
+      <p id="ovEta"></p>
+    </div>
+    <div class="rail" id="rail" role="list" aria-label="Régua do plano: cada faixa é uma tarefa, proporcional ao tempo estimado"></div>
+    <div class="rail-legend" aria-hidden="true">
+      <span style="--k: var(--done)">Concluída</span>
+      <span style="--k: var(--signal)">Em execução</span>
+      <span style="--k: var(--line)">Na fila</span>
+      <span style="--k: var(--block)">Bloqueada</span>
+    </div>
+  </section>
+
+  <section class="now" id="now" aria-live="polite"></section>
+
+  <div class="cols">
+    <section aria-labelledby="h-track">
+      <div class="sec-h"><h2 id="h-track">Plano completo</h2><p id="trackHint">Toque numa tarefa para ver os passos</p></div>
+      <ol class="track" id="track"></ol>
+    </section>
+    <section aria-labelledby="h-log">
+      <div class="sec-h"><h2 id="h-log">Registro</h2><p>Mais recentes primeiro</p></div>
+      <ol class="log" id="log"></ol>
+    </section>
+  </div>
+
+  <footer>
+    <p id="foot">A página se atualiza sozinha a cada 1,5 s.</p>
+    <button class="theme-btn" id="themeBtn" type="button">Alternar tema</button>
+  </footer>
+</div>
+
+<script>
+(function () {
+  'use strict';
+
+  var POLL_MS = 1500;
+  var STALE_MIN = 10;
+  var PHASES = ['Spec', 'ADR', 'Plano', 'Implementação', 'Revisões', 'Verificação', 'Fechamento'];
+  var STATUS_LABEL = { done: 'Concluída', active: 'Em execução', pending: 'Na fila', blocked: 'Bloqueada', skipped: 'Pulada' };
+
+  var state = null;
+  var lastSeq = null;
+  var lastLogCount = 0;
+  var openTasks = new Set();
+  var demoTimer = null;
+  var everLoaded = false;
+
+  var $ = function (id) { return document.getElementById(id); };
+
+  var ICON = {
+    check: '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 8.5l3 3 6-7"/></svg>',
+    bang: '<svg viewBox="0 0 16 16" fill="currentColor"><rect x="7" y="3" width="2" height="7" rx="1"/><circle cx="8" cy="12.5" r="1.2"/></svg>',
+    box: '<svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="9" cy="9" r="6.5"/></svg>',
+    boxOk: '<svg viewBox="0 0 18 18"><circle cx="9" cy="9" r="7.5" fill="var(--done)"/><path d="M5.5 9.3l2.3 2.3 4.6-5" fill="none" stroke="var(--surface)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+    boxCur: '<svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="9" cy="9" r="6.5"/><circle cx="9" cy="9" r="3" fill="currentColor"/></svg>',
+    chev: '<svg class="chev" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6l4 4 4-4"/></svg>',
+    wait: '<svg class="b-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>',
+    block: '<svg class="b-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 7.5v5.5"/><circle cx="12" cy="16.5" r=".6" fill="currentColor"/></svg>',
+    info: '<svg class="b-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 11v6"/><circle cx="12" cy="7.5" r=".6" fill="currentColor"/></svg>'
+  };
+
+  function esc(v) {
+    return String(v == null ? '' : v).replace(/[&<>"']/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+    });
+  }
+  function norm(s) { return String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim(); }
+  function ms(iso) { var t = Date.parse(iso); return isNaN(t) ? null : t; }
+  function clamp(n, a, b) { return Math.max(a, Math.min(b, n)); }
+
+  function fmtDur(min) {
+    if (min == null || !isFinite(min)) return '—';
+    min = Math.max(0, Math.round(min));
+    if (min < 1) return 'menos de 1 min';
+    if (min < 60) return min + ' min';
+    var h = Math.floor(min / 60), m = min % 60;
+    return h + ' h' + (m ? ' ' + m + ' min' : '');
+  }
+  function fmtAgo(iso) {
+    var t = ms(iso); if (t == null) return '—';
+    var s = Math.max(0, Math.round((Date.now() - t) / 1000));
+    if (s < 5) return 'agora';
+    if (s < 60) return 'há ' + s + ' s';
+    if (s < 3600) return 'há ' + Math.floor(s / 60) + ' min';
+    return 'há ' + Math.floor(s / 3600) + ' h';
+  }
+  function fmtClock(t, withSec) {
+    var d = new Date(t);
+    var o = { hour: '2-digit', minute: '2-digit' };
+    if (withSec) o.second = '2-digit';
+    return d.toLocaleTimeString('pt-BR', o);
+  }
+
+  // ---------- cálculos ----------
+  function compute(s) {
+    var tasks = (s.tasks || []).filter(function (t) { return t.status !== 'skipped'; });
+    var total = 0, doneW = 0, remaining = 0, estDone = 0, realDone = 0;
+    tasks.forEach(function (t) {
+      var w = Math.max(1, Number(t.estimateMin) || 1);
+      var p = clamp(Number(t.percent) || 0, 0, 100);
+      total += w; doneW += w * p / 100; remaining += w * (1 - p / 100);
+      if (t.status === 'done' && ms(t.startedAt) && ms(t.finishedAt)) {
+        estDone += w; realDone += (ms(t.finishedAt) - ms(t.startedAt)) / 60000;
+      }
+    });
+    // Ritmo real vs estimado, a partir das tarefas já concluídas (limitado para não oscilar demais).
+    var pace = estDone >= 5 && realDone > 0 ? clamp(realDone / estDone, 0.5, 3) : 1;
+    var remMin = remaining * pace;
+    return {
+      pct: total ? Math.round(100 * doneW / total) : 0,
+      count: tasks.filter(function (t) { return t.status === 'done'; }).length,
+      total: tasks.length,
+      remMin: remMin,
+      eta: Date.now() + remMin * 60000,
+      pace: pace
+    };
+  }
+
+  // ---------- renderização ----------
+  function render(s) {
+    var c = compute(s);
+    var tasks = s.tasks || [];
+    var actives = tasks.filter(function (t) { return t.status === 'active'; });
+    var main = actives[0];
+    var next = tasks.filter(function (t) { return t.status === 'pending'; });
+
+    $('project').textContent = s.project || 'Projeto';
+    $('title').textContent = s.title || 'Execução em andamento';
+    if (s.spec) { $('spec').hidden = false; $('spec').textContent = s.spec; } else { $('spec').hidden = true; }
+
+    // Fases
+    var idx = PHASES.findIndex(function (p) { return norm(p) === norm(s.phase); });
+    var finished = s.status === 'done';
+    $('phases').innerHTML = PHASES.map(function (p, i) {
+      var cls = finished || (idx >= 0 && i < idx) ? 'is-past' : (i === idx ? 'is-now' : '');
+      var mark = cls === 'is-past' ? ICON.check : '';
+      return '<li class="' + cls + '"' + (i === idx && !finished ? ' aria-current="step"' : '') + '><span class="ph">' + mark + esc(p) + '</span></li>';
+    }).join('') + (idx < 0 && s.phase ? '<li class="is-now" aria-current="step"><span class="ph">' + esc(s.phase) + '</span></li>' : '');
+
+    var curPh = $('phases').querySelector('[aria-current]');
+    if (curPh) $('phases').scrollLeft = curPh.offsetLeft - $('phases').clientWidth / 2 + curPh.offsetWidth / 2;
+
+    // Visão geral
+    $('ovPct').textContent = c.pct;
+    $('ovCount').innerHTML = '<b>' + c.count + ' de ' + c.total + '</b> tarefas concluídas';
+    if (finished) {
+      var dur = ms(s.finishedAt || s.updatedAt) - ms(s.startedAt);
+      $('ovEta').innerHTML = 'Terminou em <b>' + fmtDur(dur / 60000) + '</b>';
+    } else if (c.total && c.pct < 100) {
+      $('ovEta').innerHTML = 'Falta cerca de <b>' + fmtDur(c.remMin) + '</b> · previsão <b>' + fmtClock(c.eta) + '</b>';
+    } else {
+      $('ovEta').textContent = '';
+    }
+
+    $('rail').innerHTML = tasks.map(function (t) {
+      var p = t.status === 'done' ? 100 : clamp(Number(t.percent) || 0, 0, 100);
+      var label = t.id + ' — ' + t.title + ': ' + (STATUS_LABEL[t.status] || t.status) + ', ' + p + '%';
+      return '<div class="seg seg--' + esc(t.status) + '" role="listitem" style="flex-grow:' + Math.max(1, Number(t.estimateMin) || 1) + '" title="' + esc(label) + '" aria-label="' + esc(label) + '"><i style="width:' + p + '%"></i></div>';
+    }).join('');
+
+    // Executando agora
+    var now = $('now');
+    now.className = 'now';
+    if (main) {
+      var p = clamp(Number(main.percent) || 0, 0, 99);
+      var elapsed = ms(main.startedAt) ? (Date.now() - ms(main.startedAt)) / 60000 : null;
+      var steps = main.steps || [];
+      var firstOpen = steps.findIndex(function (x) { return !x.done; });
+      var html = '<div>' +
+        '<p class="now-label"><span class="pulse" aria-hidden="true"></span>Executando agora</p>' +
+        '<h2>' + esc(main.id) + ' · ' + esc(main.title) + '</h2>' +
+        '<p class="who">' + (main.agent ? 'Com ' + esc(main.agent) : 'Agente não informado') + (main.covers && main.covers.length ? ' · cobre ' + esc(main.covers.join(', ')) : '') + '</p>' +
+        (main.step ? '<p class="step"><span>Passo atual</span>' + esc(main.step) + '</p>' : '') +
+        '<div class="bar' + (p === 0 ? ' bar--indet' : '') + '" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="' + p + '" aria-label="Progresso da tarefa atual"><i style="width:' + p + '%"></i></div>' +
+        '<p class="facts"><span><b>' + (p === 0 ? 'Começando' : p + '%') + '</b> estimado</span>' +
+        '<span>Em execução <b data-since="' + esc(main.startedAt || '') + '">' + fmtDur(elapsed) + '</b></span>' +
+        '<span>Estimativa <b>' + fmtDur(main.estimateMin) + '</b></span></p>' +
+        '</div>';
+      html += '<div>' + (steps.length
+        ? '<p class="checklist-title">Checklist · ' + steps.filter(function (x) { return x.done; }).length + ' de ' + steps.length + '</p>' + checklist(steps, firstOpen)
+        : '<p class="checklist-title">Sem checklist nesta tarefa</p>') + '</div>';
+      var also = actives.slice(1).map(function (t) { return '<span><b>' + esc(t.id) + '</b> ' + esc(t.title) + (t.agent ? ' (' + esc(t.agent) + ')' : '') + ' · ' + (Number(t.percent) || 0) + '%</span>'; });
+      var nextTxt = next[0] ? '<span>Depois: <b>' + esc(next[0].id) + '</b> ' + esc(next[0].title) + '</span>' : '<span>Esta é a última tarefa da fila</span>';
+      html += '<p class="also">' + (also.length ? '<span>Também em paralelo:</span>' + also.join('') : '') + nextTxt + '</p>';
+      now.innerHTML = html;
+    } else if (finished) {
+      now.classList.add('now--idle', 'now--done');
+      now.innerHTML = '<div><p class="now-label">' + ICON.check.replace('<svg', '<svg width="16" height="16"') + 'Tudo concluído</p><h2>' + esc(s.message || 'Todas as tarefas do plano foram executadas.') + '</h2><p class="who">Confira o resultado no registro ao lado e no verification.md da spec.</p></div>';
+    } else if (s.status === 'waiting') {
+      now.classList.add('now--idle', 'now--wait');
+      now.innerHTML = '<div><p class="now-label">Aguardando você</p><h2>' + esc(s.message || 'A IA precisa de uma resposta sua para continuar.') + '</h2>' + (next[0] ? '<p class="who">Em seguida: ' + esc(next[0].id) + ' · ' + esc(next[0].title) + '</p>' : '') + '</div>';
+    } else {
+      now.classList.add('now--idle');
+      now.innerHTML = '<div><p class="now-label">Nenhuma tarefa em execução</p><h2>' + (next[0] ? 'Próxima: ' + esc(next[0].id) + ' · ' + esc(next[0].title) : 'O plano ainda não tem tarefas.') + '</h2>' + (s.message ? '<p class="who">' + esc(s.message) + '</p>' : '') + '</div>';
+    }
+
+    // Trilha
+    $('track').innerHTML = tasks.length ? tasks.map(function (t) {
+      var p = t.status === 'done' ? 100 : clamp(Number(t.percent) || 0, 0, 100);
+      var open = openTasks.has(t.id);
+      var hasBody = (t.steps && t.steps.length) || t.note || t.blockedReason || (t.covers && t.covers.length);
+      var node = t.status === 'done' ? ICON.check : t.status === 'blocked' ? ICON.bang : '';
+      var sub = [];
+      if (t.agent) sub.push(esc(t.agent));
+      sub.push(esc(STATUS_LABEL[t.status] || t.status));
+      if (t.status === 'done' && ms(t.startedAt) && ms(t.finishedAt)) sub.push('levou ' + fmtDur((ms(t.finishedAt) - ms(t.startedAt)) / 60000));
+      else if (t.status !== 'skipped') sub.push('estimativa ' + fmtDur(t.estimateMin));
+      if (t.status === 'active' && t.step) sub.push(esc(t.step));
+      if (t.status === 'blocked' && t.blockedReason) sub.push('<span class="why">' + esc(t.blockedReason) + '</span>');
+      var body = '';
+      if (hasBody) {
+        body = '<div class="st-body" id="b-' + esc(t.id) + '"' + (open ? '' : ' hidden') + '>' +
+          (t.steps && t.steps.length ? checklist(t.steps, t.status === 'active' ? t.steps.findIndex(function (x) { return !x.done; }) : -1) : '') +
+          (t.covers && t.covers.length ? '<p class="note">Cobre ' + esc(t.covers.join(', ')) + '</p>' : '') +
+          (t.note ? '<p class="note">' + esc(t.note) + '</p>' : '') +
+          '</div>';
+      }
+      return '<li class="st st--' + esc(t.status) + '" style="--p:' + p + '">' +
+        '<span class="node" aria-hidden="true">' + node + '</span>' +
+        '<button class="st-head" type="button" data-id="' + esc(t.id) + '"' + (hasBody ? ' aria-expanded="' + open + '" aria-controls="b-' + esc(t.id) + '"' : ' disabled style="cursor:default"') + '>' +
+        '<span class="st-id">' + esc(t.id) + '</span><span class="st-title">' + esc(t.title) + (hasBody ? ICON.chev : '') + '</span><span class="st-pct">' + (t.status === 'skipped' ? '—' : p + '%') + '</span>' +
+        '<span class="st-sub">' + sub.map(function (x) { return '<span>' + x + '</span>'; }).join('') + '</span>' +
+        '</button>' +
+        '<div class="st-bar"><i style="width:' + p + '%"></i></div>' + body + '</li>';
+    }).join('') : '<li class="empty">Nenhuma tarefa ainda. Use o comando add ou inicie com --from-plan.</li>';
+
+    // Registro
+    var log = (s.log || []).slice(-80).reverse();
+    var fresh = Math.max(0, (s.log || []).length - lastLogCount);
+    if (lastLogCount === 0) fresh = 0;
+    lastLogCount = (s.log || []).length;
+    $('log').innerHTML = log.length ? log.map(function (e, i) {
+      var cls = { done: 't-done', check: 't-done', block: 't-block', wait: 't-wait', start: 't-start' }[e.type] || '';
+      return '<li' + (i < fresh ? ' class="fresh"' : '') + '><time datetime="' + esc(e.at) + '">' + fmtClock(ms(e.at), true) + '</time><span>' +
+        (e.task ? '<span class="tag ' + cls + '">' + esc(e.task) + '</span>' : '') + esc(e.text) + '</span></li>';
+    }).join('') : '<li class="empty">Nada registrado ainda.</li>';
+
+    document.title = (finished ? 'Concluído' : c.pct + '%') + (main ? ' · ' + main.id + ' ' + main.title : '') + ' — Painel';
+    renderBanner(s);
+    renderLive(s);
+  }
+
+  function checklist(steps, cur) {
+    return '<ul class="checklist">' + steps.map(function (x, i) {
+      var cls = x.done ? 'ok' : (i === cur ? 'cur' : '');
+      var icon = x.done ? ICON.boxOk : (i === cur ? ICON.boxCur : ICON.box);
+      return '<li class="' + cls + '">' + icon + '<span>' + esc(x.text) + '</span></li>';
+    }).join('') + '</ul>';
+  }
+
+  function renderBanner(s) {
+    var b = $('banner');
+    var age = (Date.now() - (ms(s.updatedAt) || Date.now())) / 60000;
+    var kind = null, title = '', text = '', icon = ICON.info;
+    if (s.__demo) {
+      kind = 'demo'; title = 'Modo demonstração';
+      text = 'Nenhum <code>progress.js</code> foi encontrado nesta pasta, então o painel está simulando uma execução. No projeto, rode <code>node sdd-progress.mjs init</code> e os dados reais aparecem aqui sozinhos.';
+    } else if (s.status === 'waiting') {
+      kind = 'wait'; icon = ICON.wait; title = 'A IA está esperando você';
+      text = esc(s.message || 'Volte ao terminal: há uma pergunta ou aprovação pendente.');
+    } else if (s.status === 'blocked') {
+      kind = 'block'; icon = ICON.block; title = 'Execução bloqueada';
+      text = esc(s.message || 'Veja o motivo no registro.');
+    } else if (s.status === 'paused') {
+      kind = 'paused'; icon = ICON.wait; title = 'Execução pausada';
+      text = esc(s.message || 'A sessão foi interrompida. O trabalho recomeça do primeiro passo pendente do plano.');
+    } else if (s.status === 'running' && age > STALE_MIN) {
+      kind = 'stale'; icon = ICON.wait; title = 'Sem atualização há ' + fmtDur(age);
+      text = 'A sessão pode ter parado (limite de uso, terminal fechado) ou a IA está numa etapa longa sem registrar progresso.';
+    }
+    if (!kind) { b.hidden = true; return; }
+    b.hidden = false;
+    b.className = 'banner banner--' + kind;
+    b.innerHTML = icon + '<div><strong>' + title + '</strong><p>' + text + '</p></div>';
+  }
+
+  function renderLive(s) {
+    var live = $('live');
+    if (s.__demo) { live.className = 'live live--on'; $('liveText').textContent = 'Simulação'; return; }
+    var age = (Date.now() - (ms(s.updatedAt) || Date.now())) / 60000;
+    var on = s.status === 'running' && age <= STALE_MIN;
+    live.className = 'live ' + (on ? 'live--on' : (s.status === 'running' ? 'live--late' : ''));
+    $('liveText').textContent = 'Atualizado ' + fmtAgo(s.updatedAt);
+  }
+
+  // Atualiza só os textos que dependem do relógio, sem redesenhar a página.
+  function tickClock() {
+    if (!state) return;
+    renderLive(state);
+    document.querySelectorAll('[data-since]').forEach(function (el) {
+      var t = ms(el.getAttribute('data-since'));
+      if (t) el.textContent = fmtDur((Date.now() - t) / 60000);
+    });
+    if (state.status === 'running') {
+      var age = (Date.now() - (ms(state.updatedAt) || Date.now())) / 60000;
+      if (age > STALE_MIN && $('banner').hidden) renderBanner(state);
+    }
+  }
+
+  // ---------- leitura dos dados ----------
+  function loadViaScript() {
+    return new Promise(function (resolve) {
+      window.__SDD_PROGRESS__ = undefined;
+      var tag = document.createElement('script');
+      tag.src = 'progress.js?t=' + Date.now();
+      var done = function (v) { tag.remove(); resolve(v); };
+      tag.onload = function () { done(window.__SDD_PROGRESS__ || null); };
+      tag.onerror = function () { done(null); };
+      document.head.appendChild(tag);
+      setTimeout(function () { done(null); }, 4000);
+    });
+  }
+  function loadViaFetch() {
+    return fetch('progress.json?t=' + Date.now(), { cache: 'no-store' })
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .catch(function () { return null; });
+  }
+
+  function poll() {
+    var p = /^https?:$/.test(location.protocol)
+      ? loadViaFetch().then(function (d) { return d || loadViaScript(); })
+      : loadViaScript();
+    p.then(function (data) {
+      if (data && Array.isArray(data.tasks)) {
+        everLoaded = true;
+        if (demoTimer) { clearInterval(demoTimer); demoTimer = null; lastLogCount = 0; }
+        var key = (data.seq || 0) + '|' + data.updatedAt;
+        state = data;
+        if (key !== lastSeq) { lastSeq = key; render(state); }
+        $('foot').textContent = 'A página se atualiza sozinha a cada 1,5 s · fonte: ' + (/^https?:$/.test(location.protocol) ? 'progress.json' : 'progress.js');
+      } else if (!everLoaded && !demoTimer) {
+        startDemo();
+      }
+    }).finally(function () { setTimeout(poll, POLL_MS); });
+  }
+
+  // ---------- demonstração ----------
+  function startDemo() {
+    var t0 = Date.now();
+    var iso = function (minAgo) { return new Date(t0 - minAgo * 60000).toISOString(); };
+    var s = {
+      __demo: true, seq: 1, project: 'loja-api', title: 'Spec 0007 — Exportação em Parquet',
+      spec: 'docs/specs/0007-exportacao-parquet/spec.md', phase: 'Implementação', status: 'running',
+      startedAt: iso(52), updatedAt: iso(0),
+      tasks: [
+        { id: 'P1', title: 'Contrato do endpoint de exportação', agent: 'solution-architect', status: 'done', percent: 100, estimateMin: 15, covers: ['R1'], startedAt: iso(52), finishedAt: iso(40), steps: [] },
+        { id: 'P2', title: 'Migration da tabela de exportações', agent: 'backend-dev', status: 'done', percent: 100, estimateMin: 15, covers: ['R2'], startedAt: iso(40), finishedAt: iso(27), steps: [] },
+        { id: 'P3', title: 'Serviço que gera o arquivo Parquet', agent: 'backend-dev', status: 'active', percent: 20, estimateMin: 40, covers: ['R3', 'CA2'], startedAt: iso(27), step: 'Escrevendo o conversor de tipos (bigint e decimais)',
+          steps: [{ text: 'Ler o contrato e os testes existentes', done: true }, { text: 'Conversor de tipos', done: false }, { text: 'Escrita em streaming', done: false }, { text: 'Testes de integração', done: false }, { text: 'Rodar a suíte do módulo', done: false }] },
+        { id: 'P4', title: 'Botão de exportar na tela de relatórios', agent: 'frontend-dev', status: 'pending', percent: 0, estimateMin: 15, covers: ['R4'], steps: [] },
+        { id: 'P5', title: 'Casos de abuso: export sem permissão', agent: 'qa-tester', status: 'pending', percent: 0, estimateMin: 15, covers: ['AB-01', 'AB-02'], steps: [] },
+        { id: 'P6', title: 'Integridade entre REST e Parquet', agent: 'qa-tester', status: 'pending', percent: 0, estimateMin: 40, covers: ['CA3'], steps: [] },
+        { id: 'P7', title: 'README, OpenAPI e changelog', agent: 'doc-writer', status: 'pending', percent: 0, estimateMin: 15, covers: [], steps: [] }
+      ],
+      log: [
+        { at: iso(52), type: 'info', text: 'Painel iniciado a partir do plano (7 passos).' },
+        { at: iso(52), type: 'start', task: 'P1', text: 'Começou: Contrato do endpoint de exportação' },
+        { at: iso(40), type: 'done', task: 'P1', text: 'Concluiu: Contrato do endpoint de exportação' },
+        { at: iso(40), type: 'start', task: 'P2', text: 'Começou: Migration da tabela de exportações' },
+        { at: iso(27), type: 'done', task: 'P2', text: 'Concluiu: Migration da tabela de exportações' },
+        { at: iso(27), type: 'start', task: 'P3', text: 'Começou: Serviço que gera o arquivo Parquet' },
+        { at: iso(24), type: 'check', task: 'P3', text: 'Ler o contrato e os testes existentes' }
+      ]
+    };
+    var STEP_TEXT = {
+      P4: ['Criar o botão com estados de carregando e erro', 'Ligar à camada de serviços', 'Teste de componente'],
+      P5: ['Export com chave sem permissão retorna 403', 'Coluna restrita não aparece no arquivo', 'Rate limit do export'],
+      P6: ['Gerar valores esperados da fonte', 'Comparar contagens e somas', 'Conferir bigint acima de 2^53'],
+      P7: ['Atualizar o README', 'Atualizar o OpenAPI', 'Linha no changelog com a spec 0007']
+    };
+    state = s; render(s);
+    demoTimer = setInterval(function () {
+      var stamp = new Date().toISOString();
+      var a = s.tasks.find(function (t) { return t.status === 'active'; });
+      if (!a) {
+        var n = s.tasks.find(function (t) { return t.status === 'pending'; });
+        if (!n) { s.status = 'done'; s.phase = 'Fechamento'; s.finishedAt = stamp; s.message = 'Spec 0007 pronta para verificação.'; s.log.push({ at: stamp, type: 'done', text: 'Execução concluída.' }); clearInterval(demoTimer); demoTimer = 'fim'; s.seq++; s.updatedAt = stamp; render(s); return; }
+        n.status = 'active'; n.startedAt = stamp; n.percent = 0;
+        n.steps = (STEP_TEXT[n.id] || []).map(function (x) { return { text: x, done: false }; });
+        n.step = n.steps[0] ? n.steps[0].text : 'Trabalhando';
+        s.log.push({ at: stamp, type: 'start', task: n.id, text: 'Começou: ' + n.title });
+      } else {
+        a.percent = Math.min(99, a.percent + 6 + Math.round(Math.random() * 8));
+        var open = a.steps.filter(function (x) { return !x.done; });
+        var shouldDone = a.steps.length ? Math.floor(a.percent / (100 / a.steps.length)) : 0;
+        var doneCount = a.steps.length - open.length;
+        if (open.length && doneCount < shouldDone) {
+          open[0].done = true;
+          s.log.push({ at: stamp, type: 'check', task: a.id, text: open[0].text });
+          var nx = a.steps.find(function (x) { return !x.done; });
+          if (nx) { a.step = nx.text; s.log.push({ at: stamp, type: 'progress', task: a.id, text: nx.text }); }
+        }
+        if (a.percent >= 95) {
+          a.status = 'done'; a.percent = 100; a.finishedAt = stamp; delete a.step;
+          a.steps.forEach(function (x) { x.done = true; });
+          s.log.push({ at: stamp, type: 'done', task: a.id, text: 'Concluiu: ' + a.title });
+          if (a.id === 'P5') { s.phase = 'Revisões'; s.log.push({ at: stamp, type: 'phase', text: 'Fase: Revisões' }); }
+        }
+      }
+      s.seq++; s.updatedAt = stamp; render(s);
+    }, 2600);
+  }
+
+  // ---------- interação ----------
+  document.addEventListener('click', function (ev) {
+    var btn = ev.target.closest('.st-head');
+    if (!btn || btn.disabled) return;
+    var id = btn.getAttribute('data-id');
+    var body = document.getElementById('b-' + id);
+    if (!body) return;
+    var open = body.hidden;
+    body.hidden = !open;
+    btn.setAttribute('aria-expanded', String(open));
+    if (open) openTasks.add(id); else openTasks.delete(id);
+  });
+
+  $('themeBtn').addEventListener('click', function () {
+    var root = document.documentElement;
+    var dark = root.dataset.theme ? root.dataset.theme === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches;
+    root.dataset.theme = dark ? 'light' : 'dark';
+    try { localStorage.setItem('sdd-painel-tema', root.dataset.theme); } catch (e) { /* sem armazenamento */ }
+  });
+  try { var saved = localStorage.getItem('sdd-painel-tema'); if (saved) document.documentElement.dataset.theme = saved; } catch (e) { /* sem armazenamento */ }
+
+  setInterval(tickClock, 1000);
+  poll();
+})();
+</script>
+</body>
+</html>

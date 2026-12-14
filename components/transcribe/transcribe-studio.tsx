@@ -2,6 +2,7 @@
 
 // ### importação de dependências react e utilitários de transcrição ###
 import React, { useState, useEffect, useRef } from "react";
+import { upload } from "@vercel/blob/client";
 import { QuotaBanner } from "../api-keys/quota-banner";
 import { TranscriptModal } from "./transcript-modal";
 import { TranscriptionHistory } from "./transcription-history";
@@ -40,6 +41,7 @@ import {
 interface QueuedFile {
   file: File;
   status: "idle" | "processing" | "success" | "error";
+  uploadProgress?: number;
   error?: string;
   result?: TranscriptionResult;
 }
@@ -60,6 +62,7 @@ export function TranscribeStudio() {
   const [isCopied, setIsCopied] = useState(false);
 
   const fileInputRef = useRef<HTMLInputElement | null>(null);
+  const abortRef = useRef<AbortController | null>(null);
   const logBoxRef = useRef<HTMLDivElement | null>(null);
 
   // ### carregamento das transcrições gravadas no histórico ###
@@ -88,6 +91,10 @@ export function TranscribeStudio() {
 
     filesArray.forEach((f) => {
       const name = f.name.toLowerCase();
+      if (f.size === 0 || f.size > TRANSCRIBE_CONFIG.maxFileBytes) {
+        addLog(`arquivo inválido ou maior que 25 MB: ${f.name}`, "error");
+        return;
+      }
       const ok =
         TRANSCRIBE_CONFIG.allowedExtensions.some((ext) => name.endsWith(ext)) ||
         f.type.startsWith("audio/");
@@ -158,6 +165,8 @@ export function TranscribeStudio() {
   const handleStartTranscribe = async () => {
     if (queue.length === 0 || isProcessing) return;
 
+    const controller = new AbortController();
+    abortRef.current = controller;
     setIsProcessing(true);
     setBatchFinished(false);
     setBatchResults([]);
@@ -170,12 +179,18 @@ export function TranscribeStudio() {
     );
 
     const results: TranscriptionResult[] = [];
+    const newResults: TranscriptionResult[] = [];
     let completedCount = 0;
     let failedCount = 0;
 
     for (let i = 0; i < queue.length; i++) {
       setCurrentIndex(i);
       const current = queue[i];
+      if (controller.signal.aborted) break;
+      if (current.status === "success") {
+        if (current.result) results.push(current.result);
+        continue;
+      }
 
       setQueue((prev) =>
         prev.map((item, idx) => (idx === i ? { ...item, status: "processing" } : item))
@@ -184,16 +199,23 @@ export function TranscribeStudio() {
       addLog(`[${i + 1}/${queue.length}] transcrevendo "${current.file.name}"...`, "info");
 
       try {
-        const formData = new FormData();
-        formData.append("file", current.file, current.file.name);
+        const headers = getKeyHeaders("groq");
+        let body: BodyInit;
+        if (current.file.size > 4 * 1024 * 1024) {
+          const pathname = `sonora-uploads/${crypto.randomUUID()}`;
+          await upload(pathname, current.file, {
+            access: "private", handleUploadUrl: "/api/uploads", abortSignal: controller.signal,
+            onUploadProgress: ({ percentage }) => setQueue((prev) => prev.map((item, idx) => idx === i ? { ...item, uploadProgress: Math.round(percentage) } : item)),
+          });
+          headers["Content-Type"] = "application/json";
+          body = JSON.stringify({ pathname, filename: current.file.name });
+        } else {
+          const formData = new FormData();
+          formData.append("file", current.file, current.file.name);
+          body = formData;
+        }
 
-        const res = await fetch("/api/transcribe", {
-          method: "POST",
-          headers: {
-            ...getKeyHeaders(),
-          },
-          body: formData,
-        });
+        const res = await fetch("/api/transcribe", { method: "POST", headers, body, signal: controller.signal });
 
         if (!res.ok) {
           const err = await parseApiError(res, "groq");
@@ -205,6 +227,7 @@ export function TranscribeStudio() {
 
         const data: TranscriptionResult = await res.json();
         results.push(data);
+        newResults.push(data);
         completedCount++;
 
         setQueue((prev) =>
@@ -218,6 +241,11 @@ export function TranscribeStudio() {
           "success"
         );
       } catch (err: unknown) {
+        if (controller.signal.aborted) {
+          setQueue((prev) => prev.map((item, idx) => idx === i ? { ...item, status: "idle" } : item));
+          addLog("Lote cancelado. Os arquivos concluídos foram preservados.", "info");
+          break;
+        }
         failedCount++;
         const e = err as Error;
         addLog(`✕ erro em "${current.file.name}": ${e.message}`, "error");
@@ -235,6 +263,7 @@ export function TranscribeStudio() {
           failed: true,
         };
         results.push(fallbackItem);
+        newResults.push(fallbackItem);
 
         setQueue((prev) =>
           prev.map((item, idx) =>
@@ -244,6 +273,7 @@ export function TranscribeStudio() {
       }
     }
 
+    abortRef.current = null;
     setIsProcessing(false);
     setBatchResults(results);
     setBatchFinished(true);
@@ -255,19 +285,13 @@ export function TranscribeStudio() {
     );
 
     // ### salvamento no histórico local e download automático do consolidado ###
-    if (results.length > 0) {
-      const historyEntries = toHistoryItems(results);
+    if (newResults.length > 0) {
+      const historyEntries = toHistoryItems(newResults);
       const updatedHistory = [...historyEntries, ...history];
       setHistory(updatedHistory);
       saveTranscriptions(updatedHistory);
 
-      const fileName = `sonora_transcricoes_${timestampForFile()}.txt`;
-      const txt = generateConsolidatedText(
-        results,
-        `TRANSCRIÇÕES CONSOLIDADAS (${results.length} ÁUDIOS)`
-      );
-      downloadText(txt, fileName);
-      addLog(`arquivo consolidado "${fileName}" gerado e baixado automaticamente!`, "success");
+
     }
   };
 
@@ -322,7 +346,7 @@ export function TranscribeStudio() {
                 Transcrição ultra-veloz de áudios em lote
               </h2>
               <p className="text-xs sm:text-sm text-slate-300">
-                Envie até 10 arquivos simultâneos. Fidelidade verbatim 100% sem censura em Português do Brasil com download automático.
+                Envie até 10 arquivos por lote e revise as transcrições em português brasileiro.
               </p>
             </div>
 
@@ -398,7 +422,7 @@ export function TranscribeStudio() {
             <div className="mt-6 flex flex-wrap justify-center gap-2 text-xs">
               <span className="chip">📦 Até 10 arquivos por lote</span>
               <span className="chip">🇧🇷 Português do Brasil (PT-BR)</span>
-              <span className="chip">🗣️ 100% Verbatim sem censura</span>
+              <span className="chip">Transcrição em português</span>
               <span className="chip">⚡ Aceleração Groq LPU</span>
             </div>
           </div>
@@ -461,7 +485,7 @@ export function TranscribeStudio() {
                       )}
                       {item.status === "processing" && (
                         <span className="text-[11px] font-semibold text-orange-300 px-2 py-0.5 rounded bg-orange-500/20 border border-orange-500/30 animate-pulse">
-                          Transcrevendo...
+                          {item.uploadProgress != null && item.uploadProgress < 100 ? `Enviando ${item.uploadProgress}%` : "Transcrevendo..."}
                         </span>
                       )}
                       {item.status === "success" && (
@@ -494,9 +518,10 @@ export function TranscribeStudio() {
 
               {/* ### botão de disparo para início da transcrição ### */}
               <div className="pt-2">
+                {isProcessing && <button type="button" onClick={() => abortRef.current?.abort()} className="mb-3 text-sm text-amber-300 underline">Cancelar lote</button>}
                 <button
                   type="button"
-                  disabled={isProcessing || queue.length === 0}
+                  disabled={isProcessing || queue.length === 0 || queue.every(item => item.status === "success")}
                   onClick={handleStartTranscribe}
                   className="btn-scribe w-full py-4 text-base font-bold flex items-center justify-center gap-2"
                 >
@@ -504,7 +529,7 @@ export function TranscribeStudio() {
                   <span>
                     {isProcessing
                       ? `Transcrevendo arquivo ${currentIndex + 1} de ${queue.length}...`
-                      : `Iniciar Transcrição do Lote (${queue.length} arquivo${queue.length > 1 ? "s" : ""})`}
+                      : queue.some(item => item.status === "success") ? "Continuar arquivos pendentes ou tentar falhas" : `Iniciar Transcrição do Lote (${queue.length} arquivo${queue.length > 1 ? "s" : ""})`}
                   </span>
                 </button>
               </div>
@@ -565,7 +590,7 @@ export function TranscribeStudio() {
                   </h4>
                 </div>
                 <p className="text-xs text-slate-300 max-w-xl">
-                  O arquivo <strong>.txt consolidado</strong> já foi baixado automaticamente. Você também pode baixá-lo novamente ou copiar o conteúdo.
+                  Baixe o arquivo <strong>.txt consolidado</strong> ou copie o conteúdo.
                 </p>
               </div>
 

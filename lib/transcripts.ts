@@ -95,7 +95,7 @@ export function generateConsolidatedText(
   out += `• Arquivos Processados: ${items.length}\n`;
   out += `• Tempo Total de Áudio: ${formatDuration(totalSeconds)}\n`;
   out += `• Total de Palavras   : ${totalWords}\n`;
-  out += "• Fidelidade          : 100% Verbatim (Gírias, palavrões e coloquialismos preservados)\n";
+  out += "• Revisão             : Confira o texto com o áudio original antes de utilizá-lo.\n";
   out += `${line}\n`;
   return out;
 }

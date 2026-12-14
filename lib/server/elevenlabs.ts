@@ -12,7 +12,6 @@ export interface KeyContext {
 const BASE = "https://api.elevenlabs.io";
 
 // ### deteccao de vozes com suporte ou acento em portugues brasileiro ###
-/* eslint-disable @typescript-eslint/no-explicit-any */
 function isVoicePtBr(voice: any): { isPtBr: boolean; ptPreviewUrl?: string } {
   const verifiedLangs: any[] = voice.verified_languages || [];
   const ptVerified = verifiedLangs.find((vl) => {
@@ -67,6 +66,7 @@ export async function fetchVoices(ctx: KeyContext): Promise<VoicesApiResponse> {
       const res = await fetch(url.toString(), {
         headers: { "xi-api-key": ctx.apiKey },
         cache: "no-store",
+        signal: AbortSignal.timeout(15_000),
       });
       if (!res.ok) {
         mapElevenLabsError(res.status, await res.text().catch(() => ""), ctx, "voices");
@@ -110,7 +110,7 @@ export async function fetchVoices(ctx: KeyContext): Promise<VoicesApiResponse> {
 }
 
 // ### sintese de audio neural enviando texto e parametros acusticos ###
-export async function synthesize(ctx: KeyContext, params: GenerateSpeechParams): Promise<ArrayBuffer> {
+export async function synthesize(ctx: KeyContext, params: GenerateSpeechParams): Promise<ReadableStream<Uint8Array>> {
   const text = (params.text || "").trim();
   if (!text) throw new ApiError(400, "BAD_REQUEST", "O texto para geração não pode estar vazio.");
   if (text.length > TTS_CONFIG.maxCharacters) {
@@ -126,7 +126,7 @@ export async function synthesize(ctx: KeyContext, params: GenerateSpeechParams):
   const d = TTS_CONFIG.defaultSettings;
   const clamp = (v: number, min: number, max: number) => Math.min(Math.max(v, min), max);
 
-  const endpoint = `${BASE}/v1/text-to-speech/${encodeURIComponent(params.voiceId)}?output_format=${
+  const endpoint = `${BASE}/v1/text-to-speech/${encodeURIComponent(params.voiceId)}/stream?output_format=${
     TTS_CONFIG.outputFormat
   }`;
 
@@ -137,6 +137,7 @@ export async function synthesize(ctx: KeyContext, params: GenerateSpeechParams):
   try {
     const res = await fetch(endpoint, {
       method: "POST",
+      signal: AbortSignal.timeout(110_000),
       headers: { "Content-Type": "application/json", "xi-api-key": ctx.apiKey },
       body: JSON.stringify({
         text,
@@ -156,9 +157,9 @@ export async function synthesize(ctx: KeyContext, params: GenerateSpeechParams):
       mapElevenLabsError(res.status, await res.text().catch(() => ""), ctx, "tts");
     }
 
-    const buffer = await res.arrayBuffer();
+    if (!res.body) throw new ApiError(502, "SERVER_ERROR", "O serviço de voz não retornou áudio.", "elevenlabs");
     if (!ctx.isUserKey) clearProviderExhausted("elevenlabs");
-    return buffer;
+    return res.body;
   } catch (err) {
     if (err instanceof ApiError) throw err;
     console.error("[ElevenLabs] Erro de comunicação:", (err as Error).message);
@@ -172,6 +173,7 @@ export async function validateElevenLabsKey(apiKey: string): Promise<{ valid: bo
     const res = await fetch(`${BASE}/v2/voices?page_size=1`, {
       headers: { "xi-api-key": apiKey },
       cache: "no-store",
+      signal: AbortSignal.timeout(15_000),
     });
     if (res.ok) return { valid: true, message: "Chave ElevenLabs válida e pronta para uso." };
     const raw = await res.text().catch(() => "");

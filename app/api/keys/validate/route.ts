@@ -9,7 +9,7 @@ export const dynamic = "force-dynamic";
 /** Valida uma chave informada pelo usuário sem armazená-la. */
 export async function POST(req: Request) {
   try {
-    enforceRateLimit(`validate:${getClientId(req)}`, 20);
+    await enforceRateLimit(`validate:${getClientId(req)}`, 20);
 
     const body = await req.json().catch(() => ({}));
     const provider = body?.provider;

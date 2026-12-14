@@ -13,9 +13,9 @@ export interface UserKeys {
 interface ApiKeysContextType {
   keys: UserKeys;
   hasKey: (provider: Provider) => boolean;
-  saveKey: (provider: Provider, key: string) => void;
+  saveKey: (provider: Provider, key: string, remember?: boolean) => void;
   removeKey: (provider: Provider) => void;
-  getKeyHeaders: () => Record<string, string>;
+  getKeyHeaders: (provider?: Provider) => Record<string, string>;
   isModalOpen: boolean;
   activeProvider: Provider;
   modalReason: string | null;
@@ -23,6 +23,7 @@ interface ApiKeysContextType {
   closeModal: () => void;
   usage: UsageResponse | null;
   isLoadingUsage: boolean;
+  usageUnavailable: boolean;
   refreshUsage: () => Promise<void>;
 }
 
@@ -35,6 +36,7 @@ export function ApiKeysProvider({ children }: { children: React.ReactNode }) {
   const [modalReason, setModalReason] = useState<string | null>(null);
   const [usage, setUsage] = useState<UsageResponse | null>(null);
   const [isLoadingUsage, setIsLoadingUsage] = useState(false);
+  const [usageUnavailable, setUsageUnavailable] = useState(false);
 
   // ### carregar chaves salvas no localstorage ao montar o componente ###
   useEffect(() => {
@@ -59,9 +61,15 @@ export function ApiKeysProvider({ children }: { children: React.ReactNode }) {
       if (res.ok) {
         const data: UsageResponse = await res.json();
         setUsage(data);
+        setUsageUnavailable(false);
+      } else {
+        setUsage(null);
+        setUsageUnavailable(true);
       }
     } catch (e) {
       console.warn("Erro ao buscar cotas de uso:", e);
+      setUsage(null);
+      setUsageUnavailable(true);
     } finally {
       setIsLoadingUsage(false);
     }
@@ -73,12 +81,15 @@ export function ApiKeysProvider({ children }: { children: React.ReactNode }) {
   }, [refreshUsage]);
 
   // ### salvar chave no estado e persistir no localstorage ###
-  const saveKey = (provider: Provider, key: string) => {
+  const saveKey = (provider: Provider, key: string, remember = false) => {
     const trimmed = key.trim();
     const updated = { ...keys, [provider]: trimmed };
     setKeys(updated);
     try {
-      localStorage.setItem(STORAGE_KEYS.USER_KEYS, JSON.stringify(updated));
+      const stored = JSON.parse(localStorage.getItem(STORAGE_KEYS.USER_KEYS) || "{}");
+      if (remember) stored[provider] = trimmed;
+      else delete stored[provider];
+      localStorage.setItem(STORAGE_KEYS.USER_KEYS, JSON.stringify(stored));
     } catch (e) {
       console.warn("Erro ao salvar chave:", e);
     }
@@ -90,7 +101,9 @@ export function ApiKeysProvider({ children }: { children: React.ReactNode }) {
     delete updated[provider];
     setKeys(updated);
     try {
-      localStorage.setItem(STORAGE_KEYS.USER_KEYS, JSON.stringify(updated));
+      const stored = JSON.parse(localStorage.getItem(STORAGE_KEYS.USER_KEYS) || "{}");
+      delete stored[provider];
+      localStorage.setItem(STORAGE_KEYS.USER_KEYS, JSON.stringify(stored));
     } catch (e) {
       console.warn("Erro ao remover chave:", e);
     }
@@ -104,12 +117,12 @@ export function ApiKeysProvider({ children }: { children: React.ReactNode }) {
   };
 
   // ### gerar headers de autenticacao para encaminhar chave personalizada ###
-  const getKeyHeaders = (): Record<string, string> => {
+  const getKeyHeaders = (provider?: Provider): Record<string, string> => {
     const headers: Record<string, string> = {};
-    if (keys.elevenlabs) {
+    if ((!provider || provider === "elevenlabs") && keys.elevenlabs) {
       headers[USER_KEY_HEADERS.elevenlabs] = keys.elevenlabs;
     }
-    if (keys.groq) {
+    if ((!provider || provider === "groq") && keys.groq) {
       headers[USER_KEY_HEADERS.groq] = keys.groq;
     }
     return headers;
@@ -123,10 +136,10 @@ export function ApiKeysProvider({ children }: { children: React.ReactNode }) {
   };
 
   // ### fechar modal e limpar motivo ###
-  const closeModal = () => {
+  const closeModal = useCallback(() => {
     setIsModalOpen(false);
     setModalReason(null);
-  };
+  }, []);
 
   return (
     <ApiKeysContext.Provider
@@ -143,6 +156,7 @@ export function ApiKeysProvider({ children }: { children: React.ReactNode }) {
         closeModal,
         usage,
         isLoadingUsage,
+        usageUnavailable,
         refreshUsage,
       }}
     >

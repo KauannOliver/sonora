@@ -2,12 +2,13 @@ import { NextResponse } from "next/server";
 import { fetchVoices } from "@/lib/server/elevenlabs";
 import { ApiError, toErrorResponse } from "@/lib/server/errors";
 import { getDefaultElevenLabsKey } from "@/lib/server/keys";
-import { getUserKey } from "@/lib/server/request";
+import { enforceRateLimit, getClientId, getUserKey } from "@/lib/server/request";
 
 export const dynamic = "force-dynamic";
 
 export async function GET(req: Request) {
   try {
+    await enforceRateLimit(`voices:${getClientId(req)}`, 30);
     const userKey = getUserKey(req, "elevenlabs");
     const apiKey = userKey ?? getDefaultElevenLabsKey();
     if (!apiKey) {

@@ -1,5 +1,6 @@
 {
   "git": {
     "deploymentEnabled": false
-  }
+  },
+  "crons": [{ "path": "/api/cleanup", "schedule": "0 4 * * *" }]
 }
