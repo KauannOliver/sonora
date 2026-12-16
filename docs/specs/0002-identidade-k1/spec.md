@@ -1,6 +1,6 @@
 # Spec 0002 — Identidade K1 no Sonora
 
-- Status — aprovada
+- Status — implementada
 - Aprovação — confirmação do escopo e solicitação de implementação no Codex
 
 ## Requisitos e aceite
