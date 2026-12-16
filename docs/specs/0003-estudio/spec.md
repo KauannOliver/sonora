@@ -1,6 +1,6 @@
 # 0003 — Estúdio Sonora
 
-Aprovada pelo usuário no Codex. A entrada anterior repetia a marca e deixava os dois fluxos em segundo plano. A revisão substitui a direção visual da 0002.
+Implementada após aprovação pelo usuário no Codex. A entrada anterior repetia a marca e deixava os dois fluxos em segundo plano. A revisão substitui a direção visual da 0002.
 
 - R1 — Apresentar a K1 pequena e transparente, uma escultura original de ondas e dois acessos diretos. Conferir por captura no celular e desktop, inclusive com movimento reduzido.
 - R2 — Usar o mesmo sistema claro em Voice, Scribe, chaves, histórico, estados e resultados. Verificar navegação por teclado, foco, contraste, rascunho e fila ao alternar.

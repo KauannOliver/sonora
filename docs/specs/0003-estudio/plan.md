@@ -6,5 +6,5 @@
   - Agente: frontend-dev. Após P1, revisar os dois fluxos e controles auxiliares.
 - [x] **P3 — Revisão e testes** · cobre R1, R2, R3 · tamanho: médio
   - Agente: qa-tester. Após P2, aprovar build, testes e navegação nos cinco tamanhos.
-- [ ] **P4 — Publicação** · cobre R4 · tamanho: pequeno
+- [x] **P4 — Publicação** · cobre R4 · tamanho: pequeno
   - Agente: release-manager. Após P3, validar candidato, enviar para main, promover e verificar domínio.
