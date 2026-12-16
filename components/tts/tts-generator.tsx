@@ -298,20 +298,15 @@ export function TtsGenerator() {
 
           {/* ### cabeçalho do estúdio ### */}
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-5 pb-7 border-b border-white/[0.08]">
-            <div className="space-y-1">
-              <div className="flex items-center gap-2">
-                <span className="text-xs uppercase font-extrabold tracking-wider px-2.5 py-0.5 rounded-full bg-violet-500/15 text-violet-300 border border-violet-500/30 flex items-center gap-1.5">
-                  <Volume2 className="w-3.5 h-3.5" />
-                  <span>{PRODUCT_TTS}</span>
-                </span>
-                <span className="text-xs text-slate-400">Síntese Neural ElevenLabs</span>
+            <div className="flex items-start gap-3">
+              <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-violet-500/15 text-violet-300">
+                <Volume2 className="h-5 w-5" aria-hidden="true" />
+              </span>
+              <div>
+                <p className="text-xs font-semibold text-violet-300">Texto para voz</p>
+                <h2 className="font-display text-2xl font-semibold tracking-tight text-white sm:text-3xl">{PRODUCT_TTS}</h2>
+                <p className="mt-1 text-sm text-slate-300">Escreva ou cole o texto e escolha uma voz para gerar um MP3.</p>
               </div>
-              <h2 className="text-2xl sm:text-3xl lg:text-4xl font-extrabold text-white tracking-tight font-display pt-1">
-                Transforme texto em fala natural expressiva
-              </h2>
-              <p className="text-xs sm:text-sm text-slate-300">
-                Cole seu roteiro em português do Brasil e gere áudios com entonação humana ultra-realista.
-              </p>
             </div>
 
             {/* ### atalhos de gerenciamento e histórico ### */}

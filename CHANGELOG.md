@@ -1,5 +1,9 @@
 # Alterações
 
+## Identidade K1 — spec 0002
+
+- Aplicação do monograma K1 à página inicial, ao favicon e à imagem de compartilhamento. Os cabeçalhos do Voice e do Scribe acompanham a nova apresentação.
+
 ## Em desenvolvimento — spec 0001
 
 - Renovação da entrada dos estúdios, preservação de rascunhos e controles de lote.

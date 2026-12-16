@@ -26,6 +26,7 @@ const mono = JetBrains_Mono({
 
 // ### metadados de seo e compartilhamento social ###
 export const metadata: Metadata = {
+  metadataBase: new URL("https://k1-sonora.vercel.app"),
   title: "Sonora — Ecossistema de Inteligência Vocal",
   description:
     "Sonora Voice (Síntese Neural ElevenLabs) e Sonora Scribe (Transcrição Verbatim Groq Whisper Large V3). Alta fidelidade em Português do Brasil com cotas integradas e suporte a chaves próprias.",

@@ -334,20 +334,15 @@ export function TranscribeStudio() {
 
           {/* ### cabeçalho do estúdio ### */}
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-5 pb-7 border-b border-white/[0.08]">
-            <div className="space-y-1">
-              <div className="flex items-center gap-2">
-                <span className="text-xs uppercase font-extrabold tracking-wider px-2.5 py-0.5 rounded-full bg-orange-500/15 text-orange-400 border border-orange-500/30 flex items-center gap-1.5">
-                  <Mic className="w-3.5 h-3.5" />
-                  <span>{PRODUCT_STT}</span>
-                </span>
-                <span className="text-xs text-slate-400">Groq LPU + Whisper Large V3</span>
+            <div className="flex items-start gap-3">
+              <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-orange-500/15 text-orange-300">
+                <Mic className="h-5 w-5" aria-hidden="true" />
+              </span>
+              <div>
+                <p className="text-xs font-semibold text-orange-300">Áudio para texto</p>
+                <h2 className="font-display text-2xl font-semibold tracking-tight text-white sm:text-3xl">{PRODUCT_STT}</h2>
+                <p className="mt-1 text-sm text-slate-300">Envie até 10 arquivos por lote e revise as transcrições em português brasileiro.</p>
               </div>
-              <h2 className="text-2xl sm:text-3xl lg:text-4xl font-extrabold text-white tracking-tight font-display pt-1">
-                Transcrição ultra-veloz de áudios em lote
-              </h2>
-              <p className="text-xs sm:text-sm text-slate-300">
-                Envie até 10 arquivos por lote e revise as transcrições em português brasileiro.
-              </p>
             </div>
 
             {/* ### atalhos de gerenciamento e histórico ### */}
