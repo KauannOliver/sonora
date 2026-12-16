@@ -63,7 +63,12 @@ export function VoiceSelector({
   };
 
   useEffect(() => {
+    const stopOnLeave = () => {
+      if (location.hash !== "#estudio-voice") handleStopPreview();
+    };
+    window.addEventListener("hashchange", stopOnLeave);
     return () => {
+      window.removeEventListener("hashchange", stopOnLeave);
       if (audioRef.current) {
         audioRef.current.pause();
         audioRef.current = null;
@@ -82,26 +87,26 @@ export function VoiceSelector({
 
   return (
     <div className="space-y-3">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-        <label className="label">
-          <Mic2 className="w-4 h-4 text-violet-400" />
-          <span>Escolha a voz da IA</span>
+      <div className="grid gap-3">
+        <h2 className="label">
+          <Mic2 className="w-4 h-4 text-action" />
+          <span>Voz</span>
           {voices.length > 0 && (
-            <span className="text-xs font-normal text-slate-400">
+            <span className="text-xs font-normal text-secondary">
               ({voices.length} disponíveis)
             </span>
           )}
-        </label>
+        </h2>
 
         {voices.length > 4 && (
           <div className="relative">
-            <Search className="w-3.5 h-3.5 text-slate-500 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+            <Search className="w-3.5 h-3.5 text-secondary absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
             <input
-              type="text"
+              type="search" aria-label="Buscar voz"
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
               placeholder="Buscar por nome ou estilo..."
-              className="input pl-8 pr-3 py-1.5 text-xs w-full sm:w-56"
+              className="input pl-8 pr-3 py-1.5 text-xs w-full "
             />
           </div>
         )}
@@ -112,19 +117,19 @@ export function VoiceSelector({
           {[1, 2, 3, 4].map((i) => (
             <div
               key={i}
-              className="h-24 rounded-2xl border border-white/5 bg-white/[0.02] p-4 flex flex-col justify-between"
+              className="h-24 rounded-2xl border border-line bg-muted p-4 flex flex-col justify-between"
             >
-              <div className="h-4 bg-white/10 rounded w-2/3" />
-              <div className="h-3 bg-white/5 rounded w-1/3" />
+              <div className="h-4 bg-muted rounded w-2/3" />
+              <div className="h-3 bg-muted rounded w-1/3" />
             </div>
           ))}
         </div>
       )}
 
       {!isLoading && error && (
-        <div className="p-4 rounded-2xl bg-rose-500/10 border border-rose-500/20 text-rose-300 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
+        <div className="p-4 rounded-2xl bg-rose-500/10 border border-rose-500/20 text-danger flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
           <div className="flex items-center gap-2.5">
-            <AlertCircle className="w-5 h-5 text-rose-400 flex-shrink-0" />
+            <AlertCircle className="w-5 h-5 text-danger flex-shrink-0" />
             <span>{error}</span>
           </div>
           <button
@@ -139,8 +144,8 @@ export function VoiceSelector({
       )}
 
       {!isLoading && !error && !hasPtBr && voices.length > 0 && (
-        <div className="p-3.5 rounded-2xl bg-amber-500/10 border border-amber-500/20 text-amber-200 text-xs flex items-start gap-2.5">
-          <AlertCircle className="w-4 h-4 text-amber-400 mt-0.5 flex-shrink-0" />
+        <div className="p-3.5 rounded-2xl bg-soft border border-accent text-action text-xs flex items-start gap-2.5">
+          <AlertCircle className="w-4 h-4 text-action mt-0.5 flex-shrink-0" />
           <span>
             Nenhuma voz explicitamente marcada como PT-BR foi retornada da biblioteca. Você ainda pode usar qualquer voz disponível com o modelo Multilingual v2.
           </span>
@@ -148,83 +153,24 @@ export function VoiceSelector({
       )}
 
       {!isLoading && !error && (
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 max-h-72 overflow-y-auto pr-1">
-          {filteredVoices.map((voice) => {
-            const isSelected = voice.voiceId === selectedVoiceId;
-            const isPlaying = activePreviewId === voice.voiceId;
-
-            return (
-              <div
-                key={voice.voiceId}
-                onClick={() => onSelectVoice(voice.voiceId)}
-                className={`cursor-pointer rounded-2xl p-4 border transition-all text-left flex flex-col justify-between ${
-                  isSelected
-                    ? "bg-violet-500/10 border-violet-500/60 shadow-glow-sm ring-1 ring-violet-500/40"
-                    : "bg-white/[0.03] border-white/5 hover:border-white/15 hover:bg-white/[0.05]"
-                }`}
-              >
-                <div>
-                  <div className="flex items-start justify-between gap-2 mb-1.5">
-                    <div className="flex items-center gap-2 flex-wrap">
-                      <span className="font-semibold text-white text-sm">
-                        {voice.name}
-                      </span>
-                      {voice.isPtBr && (
-                        <span className="text-[10px] uppercase font-bold tracking-wider px-1.5 py-0.5 rounded bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">
-                          PT-BR
-                        </span>
-                      )}
-                    </div>
-                    {isSelected && (
-                      <div className="w-5 h-5 rounded-full bg-violet-600 text-white flex items-center justify-center flex-shrink-0 shadow-sm">
-                        <Check className="w-3 h-3 stroke-[3]" />
-                      </div>
-                    )}
-                  </div>
-
-                  {/* Tags */}
-                  <div className="flex items-center gap-1.5 flex-wrap text-[11px] text-slate-400">
-                    {voice.gender && (
-                      <span className="px-1.5 py-0.5 bg-white/[0.05] rounded capitalize">
-                        {voice.gender === "female"
-                          ? "Feminina"
-                          : voice.gender === "male"
-                          ? "Masculina"
-                          : voice.gender}
-                      </span>
-                    )}
-                    {voice.useCase && (
-                      <span className="px-1.5 py-0.5 bg-white/[0.05] rounded capitalize">
-                        {voice.useCase.replace(/_/g, " ")}
-                      </span>
-                    )}
-                    {voice.accent && (
-                      <span className="px-1.5 py-0.5 bg-white/[0.05] rounded capitalize">
-                        {voice.accent}
-                      </span>
-                    )}
-                  </div>
-                </div>
-
-                <div className="mt-3 pt-2.5 border-t border-white/5 flex items-center justify-between">
-                  <span className="text-[10px] text-slate-500">
-                    {voice.category || "Voz"}
-                  </span>
-                  <VoicePreview
-                    previewUrl={voice.previewUrl}
-                    voiceName={voice.name}
-                    isPlaying={isPlaying}
-                    onPlay={() => handlePlayPreview(voice.voiceId, voice.previewUrl)}
-                    onStop={handleStopPreview}
-                  />
-                </div>
-              </div>
-            );
-          })}
-
+        <div className="voices">
+          {filteredVoices.map(voice => (
+            <div key={voice.voiceId} className="voice-item">
+              <button aria-pressed={voice.voiceId === selectedVoiceId} onClick={() => onSelectVoice(voice.voiceId)}>
+                <span className="radio">{voice.voiceId === selectedVoiceId && <Check size={13}/>}</span>
+                <span>{voice.name}
+                  <small>{[voice.isPtBr ? "PT-BR" : voice.accent, voice.useCase?.replaceAll("_"," ") || voice.category].filter(Boolean).join(" · ")}</small>
+                </span>
+              </button>
+              <VoicePreview previewUrl={voice.previewUrl} voiceName={voice.name}
+                isPlaying={activePreviewId === voice.voiceId}
+                onPlay={() => handlePlayPreview(voice.voiceId, voice.previewUrl)}
+                onStop={handleStopPreview}/>
+            </div>
+          ))}
           {filteredVoices.length === 0 && (
-            <div className="col-span-full py-8 text-center text-xs text-slate-400">
-              Nenhuma voz encontrada com o termo &ldquo;{searchTerm}&rdquo;.
+            <div className="col-span-full py-8 text-center text-xs text-secondary">
+              {searchTerm ? "Nenhuma voz encontrada." : "Não há vozes disponíveis."}
             </div>
           )}
         </div>

@@ -1,18 +1,18 @@
 // ### importação de tipos do next e fontes do google ###
 import type { Metadata, Viewport } from "next";
-import { Plus_Jakarta_Sans, JetBrains_Mono, Outfit } from "next/font/google";
+import { Manrope, JetBrains_Mono, Space_Grotesk } from "next/font/google";
 import "./globals.css";
 import { ApiKeysProvider } from "@/components/api-keys/api-keys-context";
 import { ApiKeysModal } from "@/components/api-keys/api-keys-modal";
 
 // ### configuração das fontes do design system sonora ###
-const outfit = Outfit({
+const space = Space_Grotesk({
   subsets: ["latin"],
   variable: "--font-display",
   display: "swap",
 });
 
-const jakarta = Plus_Jakarta_Sans({
+const manrope = Manrope({
   subsets: ["latin"],
   variable: "--font-sans",
   display: "swap",
@@ -27,7 +27,7 @@ const mono = JetBrains_Mono({
 // ### metadados de seo e compartilhamento social ###
 export const metadata: Metadata = {
   metadataBase: new URL("https://k1-sonora.vercel.app"),
-  title: "Sonora — Ecossistema de Inteligência Vocal",
+  title: "Sonora — Estúdio de áudio com IA",
   description:
     "Sonora Voice (Síntese Neural ElevenLabs) e Sonora Scribe (Transcrição Verbatim Groq Whisper Large V3). Alta fidelidade em Português do Brasil com cotas integradas e suporte a chaves próprias.",
   keywords: [
@@ -44,9 +44,9 @@ export const metadata: Metadata = {
   ],
   authors: [{ name: "Sonora Studio" }],
   openGraph: {
-    title: "Sonora — Ecossistema de Inteligência Vocal",
+    title: "Sonora — Estúdio de áudio com IA",
     description:
-      "A nova era da fala humana e transcrição de áudio com ElevenLabs e Groq Whisper Large V3.",
+      "Gere narrações e transcreva gravações em português com Voice e Scribe.",
     type: "website",
     locale: "pt_BR",
   },
@@ -56,7 +56,7 @@ export const metadata: Metadata = {
 export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
-  themeColor: "#05070C",
+  themeColor: "#F7F6F2",
 };
 
 // ### layout raiz com injeção global de provedores e modais ###
@@ -66,8 +66,8 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="pt-BR" className={`${jakarta.variable} ${outfit.variable} ${mono.variable}`}>
-      <body className="font-sans antialiased bg-obsidian-950 text-slate-100 min-h-screen flex flex-col selection:bg-violet-600/40 selection:text-white">
+    <html lang="pt-BR" className={`${manrope.variable} ${space.variable} ${mono.variable}`}>
+      <body className="font-sans antialiased">
         {/* ### provedor de contexto de chaves e modal global ### */}
         <ApiKeysProvider>
           {children}

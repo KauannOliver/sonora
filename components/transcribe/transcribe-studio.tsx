@@ -1,5 +1,7 @@
 "use client";
 
+import { Motif } from "../motif";
+
 // ### importação de dependências react e utilitários de transcrição ###
 import React, { useState, useEffect, useRef } from "react";
 import { upload } from "@vercel/blob/client";
@@ -8,7 +10,7 @@ import { TranscriptModal } from "./transcript-modal";
 import { TranscriptionHistory } from "./transcription-history";
 import { useApiKeys } from "../api-keys/api-keys-context";
 import { parseApiError } from "@/lib/client/api";
-import { TRANSCRIBE_CONFIG, PRODUCT_STT } from "@/lib/constants";
+import { TRANSCRIBE_CONFIG } from "@/lib/constants";
 import { formatBytes, downloadText } from "@/lib/utils";
 import {
   loadTranscriptions,
@@ -25,15 +27,15 @@ import {
   UploadCloud,
   FileAudio,
   Trash2,
-  Rocket,
+  AudioLines,
   CheckCircle2,
   AlertCircle,
   Copy,
   Download,
   RotateCcw,
-  Key,
+
   Check,
-  Mic,
+
   FileCheck,
 } from "lucide-react";
 
@@ -151,6 +153,7 @@ export function TranscribeStudio() {
   const removeQueueItem = (idx: number) => {
     if (isProcessing) return;
     setQueue((prev) => prev.filter((_, i) => i !== idx));
+    setBatchResults(queue.flatMap((item,i) => i !== idx && item.result ? [item.result] : []));
   };
 
   const clearQueue = () => {
@@ -263,7 +266,7 @@ export function TranscribeStudio() {
           failed: true,
         };
         results.push(fallbackItem);
-        newResults.push(fallbackItem);
+
 
         setQueue((prev) =>
           prev.map((item, idx) =>
@@ -276,7 +279,7 @@ export function TranscribeStudio() {
     abortRef.current = null;
     setIsProcessing(false);
     setBatchResults(results);
-    setBatchFinished(true);
+    setBatchFinished(!controller.signal.aborted && failedCount === 0);
     refreshUsage();
 
     addLog(
@@ -284,14 +287,12 @@ export function TranscribeStudio() {
       completedCount > 0 ? "success" : "error"
     );
 
-    // ### salvamento no histórico local e download automático do consolidado ###
+    // Guarda as transcrições concluídas para revisão e download.
     if (newResults.length > 0) {
       const historyEntries = toHistoryItems(newResults);
       const updatedHistory = [...historyEntries, ...history];
       setHistory(updatedHistory);
       saveTranscriptions(updatedHistory);
-
-
     }
   };
 
@@ -317,76 +318,40 @@ export function TranscribeStudio() {
     }
   };
 
-  const progressPercent =
-    queue.length === 0
-      ? 0
-      : batchFinished
-      ? 100
-      : Math.round((currentIndex / queue.length) * 100);
+  const progressPercent = queue.length
+    ? Math.round(queue.filter(item => item.status === "success").length / queue.length * 100)
+    : 0;
+  const hasResults = batchResults.some(result => !result.failed);
 
   return (
-    <section id="estudio-scribe" className="py-14 sm:py-20 relative">
-      <div className="container-app">
-        {/* ### container principal do estúdio sonora scribe ### */}
-        <div className="glass-card p-6 sm:p-10 lg:p-12 relative overflow-hidden border border-orange-500/20">
-          {/* ### iluminação suave de fundo ### */}
-          <div className="absolute top-0 right-1/4 w-[450px] h-[450px] bg-orange-600/10 rounded-full blur-3xl pointer-events-none" />
-
-          {/* ### cabeçalho do estúdio ### */}
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-5 pb-7 border-b border-white/[0.08]">
-            <div className="flex items-start gap-3">
-              <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-orange-500/15 text-orange-300">
-                <Mic className="h-5 w-5" aria-hidden="true" />
-              </span>
-              <div>
-                <p className="text-xs font-semibold text-orange-300">Áudio para texto</p>
-                <h2 className="font-display text-2xl font-semibold tracking-tight text-white sm:text-3xl">{PRODUCT_STT}</h2>
-                <p className="mt-1 text-sm text-slate-300">Envie até 10 arquivos por lote e revise as transcrições em português brasileiro.</p>
-              </div>
-            </div>
-
-            {/* ### atalhos de gerenciamento e histórico ### */}
-            <div className="flex items-center gap-2 flex-wrap flex-shrink-0">
-              <button
-                type="button"
-                onClick={() => openModal("groq")}
-                className="glass-button text-xs py-2 px-3.5"
-                title="Configurar chave de API Groq"
-              >
-                <Key className="w-3.5 h-3.5 text-orange-400" />
-                <span>Configurar Chave</span>
-              </button>
-
-              {history.length > 0 && (
-                <a
-                  href="#historico-transcricoes"
-                  className="glass-button text-xs py-2 px-3.5"
-                >
-                  <span>Histórico ({history.length})</span>
-                </a>
-              )}
-            </div>
-          </div>
-
-          {/* ### banner de cota de uso gratuita ### */}
-          <div className="mt-6">
-            <QuotaBanner provider="groq" />
-          </div>
-
-          {/* ### área de arrastar e soltar (dropzone) ### */}
+    <section id="estudio-scribe" className="workspace">
+      <div className="workspace-heading">
+        <div><span className="index">02</span><h1>Scribe<span>.</span></h1><p>Transcreva suas gravações em português.</p></div>
+        <Motif type="scribe" />
+        {history.length > 0 && <a href="#historico-transcricoes" className="btn-secondary">Histórico ({history.length})</a>}
+      </div>
+      <QuotaBanner provider="groq" />
+      <div className="sheet">
+        <div>
           <div
+            role="button"
+            tabIndex={0}
+            aria-label="Selecionar arquivos de áudio"
+            aria-disabled={isProcessing}
+            onKeyDown={e => {
+              if (e.key === "Enter" || e.key === " ") {
+                e.preventDefault();
+                if (!isProcessing) fileInputRef.current?.click();
+              }
+            }}
             onDragOver={(e) => {
               e.preventDefault();
               setIsDragging(true);
             }}
             onDragLeave={() => setIsDragging(false)}
             onDrop={handleDrop}
-            onClick={() => fileInputRef.current?.click()}
-            className={`mt-6 rounded-3xl border-2 border-dashed p-8 sm:p-12 text-center cursor-pointer transition-all duration-300 flex flex-col items-center justify-center relative overflow-hidden ${
-              isDragging
-                ? "border-orange-400 bg-orange-500/15 shadow-glow-orange scale-[1.01]"
-                : "border-white/10 bg-obsidian-900/60 hover:border-orange-500/40 hover:bg-white/[0.02]"
-            }`}
+            onClick={() => !isProcessing && fileInputRef.current?.click()}
+            className={isDragging ? "drop active" : "drop"}
           >
             <input
               ref={fileInputRef}
@@ -402,33 +367,20 @@ export function TranscribeStudio() {
               }}
             />
 
-            <div className="w-16 h-16 rounded-3xl bg-gradient-to-tr from-orange-500/20 to-amber-500/10 text-orange-400 flex items-center justify-center mb-4 border border-orange-500/30 shadow-glow-orange">
-              <UploadCloud className="w-8 h-8" />
-            </div>
-
-            <h3 className="text-xl sm:text-2xl font-bold text-white tracking-tight font-display">
-              Arraste e solte seus áudios aqui
-            </h3>
-            <p className="text-xs sm:text-sm text-slate-300 mt-1.5 max-w-md">
-              ou clique para selecionar do computador. Aceita <strong>MP3, WAV, M4A, OGG, WEBM, FLAC</strong> (até 25 MB por áudio).
-            </p>
-
-            {/* ### badges de recursos do estúdio scribe ### */}
-            <div className="mt-6 flex flex-wrap justify-center gap-2 text-xs">
-              <span className="chip">📦 Até 10 arquivos por lote</span>
-              <span className="chip">🇧🇷 Português do Brasil (PT-BR)</span>
-              <span className="chip">Transcrição em português</span>
-              <span className="chip">⚡ Aceleração Groq LPU</span>
-            </div>
+            <UploadCloud size={42} strokeWidth={1.5} />
+            <h2>Arraste seus áudios aqui</h2>
+            <p>MP3, WAV, M4A, OGG, WEBM ou FLAC</p>
+            <span className="btn-scribe">Selecionar arquivos</span>
+            <p>Até 10 arquivos por lote · 25 MB por áudio</p>
           </div>
 
           {/* ### fila de arquivos selecionados para envio ### */}
           {queue.length > 0 && (
             <div className="mt-8 space-y-4 animate-fade-in">
-              <div className="flex items-center justify-between pb-2 border-b border-white/[0.08]">
+              <div className="flex items-center justify-between pb-2 border-b border-line">
                 <div className="flex items-center gap-2">
-                  <h3 className="font-bold text-white text-sm">
-                    Fila de Processamento ({queue.length}/{TRANSCRIBE_CONFIG.maxFiles})
+                  <h3 className="font-bold text-ink text-sm">
+                    Fila ({queue.length}/{TRANSCRIBE_CONFIG.maxFiles})
                   </h3>
                 </div>
 
@@ -436,7 +388,7 @@ export function TranscribeStudio() {
                   <button
                     type="button"
                     onClick={clearQueue}
-                    className="text-xs text-slate-400 hover:text-rose-400 transition-colors inline-flex items-center gap-1"
+                    className="text-xs text-secondary hover:text-danger transition-colors inline-flex items-center gap-1"
                   >
                     <Trash2 className="w-3.5 h-3.5" />
                     <span>Limpar fila</span>
@@ -448,9 +400,9 @@ export function TranscribeStudio() {
                 {queue.map((item, idx) => (
                   <div
                     key={idx}
-                    className={`glass-panel p-3.5 flex items-center justify-between gap-3 text-xs ${
+                    className={`glass-panel p-3.5 flex flex-wrap sm:flex-nowrap items-center justify-between gap-3 text-xs ${
                       item.status === "processing"
-                        ? "border-orange-500/50 bg-orange-500/10 shadow-[0_0_15px_rgba(234,88,12,0.2)]"
+                        ? "border-accent bg-soft"
                         : item.status === "success"
                         ? "border-emerald-500/30 bg-emerald-500/5"
                         : item.status === "error"
@@ -459,14 +411,14 @@ export function TranscribeStudio() {
                     }`}
                   >
                     <div className="flex items-center gap-3 overflow-hidden">
-                      <div className="w-8 h-8 rounded-xl bg-white/[0.05] flex items-center justify-center flex-shrink-0 text-slate-300">
-                        <FileAudio className="w-4 h-4 text-orange-400" />
+                      <div className="w-8 h-8 rounded-xl bg-muted flex items-center justify-center flex-shrink-0 text-secondary">
+                        <FileAudio className="w-4 h-4 text-action" />
                       </div>
                       <div className="overflow-hidden">
-                        <span className="font-medium text-white block truncate" title={item.file.name}>
+                        <span className="font-medium text-ink block truncate" title={item.file.name}>
                           {item.file.name}
                         </span>
-                        <span className="text-[11px] text-slate-400">
+                        <span className="text-xs text-secondary">
                           {formatBytes(item.file.size)}
                         </span>
                       </div>
@@ -474,23 +426,23 @@ export function TranscribeStudio() {
 
                     <div className="flex items-center gap-2 flex-shrink-0">
                       {item.status === "idle" && (
-                        <span className="text-[11px] text-slate-400 px-2 py-0.5 rounded bg-white/[0.05]">
+                        <span className="text-xs text-secondary px-2 py-0.5 rounded bg-muted">
                           Aguardando
                         </span>
                       )}
                       {item.status === "processing" && (
-                        <span className="text-[11px] font-semibold text-orange-300 px-2 py-0.5 rounded bg-orange-500/20 border border-orange-500/30 animate-pulse">
+                        <span className="text-xs font-semibold text-action px-2 py-0.5 rounded bg-soft border border-accent animate-pulse">
                           {item.uploadProgress != null && item.uploadProgress < 100 ? `Enviando ${item.uploadProgress}%` : "Transcrevendo..."}
                         </span>
                       )}
                       {item.status === "success" && (
-                        <span className="text-[11px] font-semibold text-emerald-300 px-2 py-0.5 rounded bg-emerald-500/15 border border-emerald-500/30 flex items-center gap-1">
+                        <span className="text-xs font-semibold text-success px-2 py-0.5 rounded bg-emerald-500/15 border border-emerald-500/30 flex items-center gap-1">
                           <CheckCircle2 className="w-3 h-3" />
                           <span>Concluído</span>
                         </span>
                       )}
                       {item.status === "error" && (
-                        <span className="text-[11px] font-semibold text-rose-300 px-2 py-0.5 rounded bg-rose-500/15 border border-rose-500/30 flex items-center gap-1">
+                        <span className="text-xs font-semibold text-danger px-2 py-0.5 rounded bg-rose-500/15 border border-rose-500/30 flex items-center gap-1">
                           <AlertCircle className="w-3 h-3" />
                           <span>Falhou</span>
                         </span>
@@ -500,7 +452,7 @@ export function TranscribeStudio() {
                         <button
                           type="button"
                           onClick={() => removeQueueItem(idx)}
-                          className="p-1 text-slate-500 hover:text-rose-400 transition-colors"
+                          className="p-1 text-secondary hover:text-danger transition-colors"
                           title="Remover da fila"
                         >
                           <Trash2 className="w-3.5 h-3.5" />
@@ -513,18 +465,18 @@ export function TranscribeStudio() {
 
               {/* ### botão de disparo para início da transcrição ### */}
               <div className="pt-2">
-                {isProcessing && <button type="button" onClick={() => abortRef.current?.abort()} className="mb-3 text-sm text-amber-300 underline">Cancelar lote</button>}
+                {isProcessing && <button type="button" onClick={() => abortRef.current?.abort()} className="mb-3 text-sm text-action underline">Cancelar lote</button>}
                 <button
                   type="button"
                   disabled={isProcessing || queue.length === 0 || queue.every(item => item.status === "success")}
                   onClick={handleStartTranscribe}
                   className="btn-scribe w-full py-4 text-base font-bold flex items-center justify-center gap-2"
                 >
-                  <Rocket className="w-5 h-5" />
+                  <AudioLines className="w-5 h-5" />
                   <span>
                     {isProcessing
                       ? `Transcrevendo arquivo ${currentIndex + 1} de ${queue.length}...`
-                      : queue.some(item => item.status === "success") ? "Continuar arquivos pendentes ou tentar falhas" : `Iniciar Transcrição do Lote (${queue.length} arquivo${queue.length > 1 ? "s" : ""})`}
+                      : queue.some(item => item.status === "error") ? "Tentar novamente" : `Transcrever (${queue.length} arquivo${queue.length > 1 ? "s" : ""})`}
                   </span>
                 </button>
               </div>
@@ -533,41 +485,41 @@ export function TranscribeStudio() {
 
           {/* ### console de progresso e logs ao vivo ### */}
           {(isProcessing || logs.length > 0) && (
-            <div className="mt-8 space-y-3 p-5 rounded-2xl bg-obsidian-950/80 border border-white/[0.08] animate-fade-in">
+            <div role="status" className="mt-8 space-y-3 p-5 rounded-2xl bg-muted border border-line animate-fade-in">
               <div className="flex items-center justify-between text-xs">
-                <span className="font-semibold text-slate-300">
+                <span className="font-semibold text-secondary">
                   {isProcessing
                     ? `Processando ${currentIndex + 1} de ${queue.length}...`
                     : batchFinished
                     ? "Lote finalizado com sucesso!"
                     : "Status da fila"}
                 </span>
-                <span className="font-mono text-orange-400 font-bold">{progressPercent}%</span>
+                <span className="font-mono text-action font-bold">{progressPercent}%</span>
               </div>
 
-              <div className="w-full h-2 rounded-full bg-slate-800 overflow-hidden">
+              <div className="w-full h-2 rounded-full bg-track overflow-hidden">
                 <div
-                  className="h-full bg-grad-scribe transition-all duration-300 shadow-glow-orange"
+                  className="h-full bg-action transition-all duration-300"
                   style={{ width: `${progressPercent}%` }}
                 />
               </div>
 
               <div
-                ref={logBoxRef}
-                className="max-h-36 overflow-y-auto space-y-1 text-[11px] font-mono p-3 rounded-xl bg-obsidian-900/90 border border-white/5 text-slate-300"
+                ref={logBoxRef} tabIndex={0} role="region" aria-label="Atividade do lote"
+                className="max-h-36 overflow-y-auto space-y-1 text-xs font-mono p-3 rounded-xl bg-muted border border-line text-secondary"
               >
                 {logs.map((lg, i) => (
                   <div
                     key={i}
                     className={`leading-relaxed ${
                       lg.type === "success"
-                        ? "text-emerald-400"
+                        ? "text-success"
                         : lg.type === "error"
-                        ? "text-rose-400 font-bold"
-                        : "text-slate-400"
+                        ? "text-danger font-bold"
+                        : "text-secondary"
                     }`}
                   >
-                    <span className="text-slate-600">[{lg.time}]</span> {lg.text}
+                    <span className="text-secondary">[{lg.time}]</span> {lg.text}
                   </div>
                 ))}
               </div>
@@ -575,16 +527,16 @@ export function TranscribeStudio() {
           )}
 
           {/* ### banner de lote concluído com download imediato ### */}
-          {batchFinished && batchResults.length > 0 && (
+          {!isProcessing && hasResults && (
             <div className="mt-8 p-6 rounded-3xl border border-emerald-500/30 bg-emerald-500/10 animate-slide-up flex flex-col sm:flex-row sm:items-center justify-between gap-4">
               <div className="space-y-1">
                 <div className="flex items-center gap-2">
-                  <CheckCircle2 className="w-5 h-5 text-emerald-400 flex-shrink-0" />
-                  <h4 className="font-bold text-white text-base">
-                    Lote Transcrito com Sucesso!
+                  <CheckCircle2 className="w-5 h-5 text-success flex-shrink-0" />
+                  <h4 className="font-bold text-ink text-base">
+                    {batchFinished ? "Transcrição concluída" : "Resultados parciais"}
                   </h4>
                 </div>
-                <p className="text-xs text-slate-300 max-w-xl">
+                <p className="text-xs text-secondary max-w-xl">
                   Baixe o arquivo <strong>.txt consolidado</strong> ou copie o conteúdo.
                 </p>
               </div>
@@ -596,7 +548,7 @@ export function TranscribeStudio() {
                   className="btn-success btn-sm inline-flex items-center gap-1.5"
                 >
                   <Download className="w-3.5 h-3.5" />
-                  <span>Baixar TXT Consolidado</span>
+                  <span>Baixar TXT</span>
                 </button>
 
                 <button
@@ -606,13 +558,13 @@ export function TranscribeStudio() {
                 >
                   {isCopied ? (
                     <>
-                      <Check className="w-3.5 h-3.5 text-emerald-400" />
+                      <Check className="w-3.5 h-3.5 text-success" />
                       <span>Copiado!</span>
                     </>
                   ) : (
                     <>
-                      <Copy className="w-3.5 h-3.5 text-slate-400" />
-                      <span>Copiar Texto</span>
+                      <Copy className="w-3.5 h-3.5 text-secondary" />
+                      <span>Copiar texto</span>
                     </>
                   )}
                 </button>

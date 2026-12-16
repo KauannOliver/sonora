@@ -75,6 +75,7 @@ export function AudioPlayer({ src, onEnded }: AudioPlayerProps) {
     if (!audioRef.current) return;
     if (isMuted) {
       audioRef.current.volume = volume || 1;
+      if (!volume) setVolume(1);
       setIsMuted(false);
     } else {
       audioRef.current.volume = 0;
@@ -92,25 +93,25 @@ export function AudioPlayer({ src, onEnded }: AudioPlayerProps) {
   };
 
   return (
-    <div className="bg-ink-950/80 rounded-2xl p-5 border border-white/10 shadow-lg space-y-4">
+    <div className="bg-muted rounded-2xl p-3 sm:p-5 border border-line space-y-4">
       {/* Elemento de áudio nativo */}
-      <audio ref={audioRef} src={src} preload="metadata" />
+      <audio ref={audioRef} src={src} preload="metadata" onPause={() => setIsPlaying(false)} />
 
       {/* Barras do visualizador de áudio (decorativo interativo) */}
-      <div className="flex items-center justify-between gap-1 h-12 px-3 py-1 bg-ink-900/80 rounded-xl overflow-hidden border border-white/5">
+      <div className="flex items-center justify-between gap-[2px] h-12 px-3 py-1 bg-muted rounded-xl overflow-hidden border border-line">
         {Array.from({ length: 40 }).map((_, i) => {
-          const baseHeight = ((Math.sin(i * 0.45) + 1.2) * 16) + 6;
+          const baseHeight = ((Math.sin(i * 0.45) + 1.2) * (9 + 7 * Math.cos(i * 2.5))) + 6;
           const progressPercent = duration > 0 ? (currentTime / duration) * 100 : 0;
           const isPassed = (i / 40) * 100 <= progressPercent;
 
           return (
             <div
               key={i}
-              style={{ height: `${Math.min(baseHeight, 36)}px` }}
-              className={`w-1 rounded-full transition-all duration-150 ${
+              style={{ height: `${Math.round(Math.min(baseHeight, 36))}px` }}
+              className={`flex-1 rounded-full transition-all duration-150 ${
                 isPassed
-                  ? "bg-violet-400 shadow-[0_0_8px_rgba(139,92,246,0.6)]"
-                  : "bg-slate-700/50"
+                  ? "bg-action"
+                  : "bg-track"
               } ${isPlaying ? "animate-pulse" : ""}`}
             />
           );
@@ -127,22 +128,22 @@ export function AudioPlayer({ src, onEnded }: AudioPlayerProps) {
           value={currentTime}
           onChange={handleSeek}
           aria-label="Progresso da reprodução"
-          className="w-full h-1.5 bg-slate-800 rounded-lg appearance-none cursor-pointer"
+          className="w-full h-1.5 bg-track rounded-lg appearance-none cursor-pointer"
         />
-        <div className="flex items-center justify-between text-xs text-slate-400 font-mono">
+        <div className="flex items-center justify-between text-xs text-secondary font-mono">
           <span>{formatTime(currentTime)}</span>
           <span>{formatTime(duration)}</span>
         </div>
       </div>
 
       {/* Controles principais */}
-      <div className="flex items-center justify-between pt-1">
+      <div className="player-controls flex items-center justify-between pt-1">
         <div className="flex items-center gap-3">
           <button
             type="button"
             onClick={togglePlay}
             aria-label={isPlaying ? "Pausar áudio" : "Reproduzir áudio"}
-            className="w-12 h-12 rounded-full bg-grad-primary hover:brightness-110 active:scale-95 text-white flex items-center justify-center shadow-glow-sm transition-all"
+            className="w-12 h-12 rounded-full bg-action hover:brightness-110 active:scale-95 text-ink flex items-center justify-center transition-all"
           >
             {isPlaying ? (
               <Pause className="w-5 h-5 fill-current" />
@@ -155,7 +156,7 @@ export function AudioPlayer({ src, onEnded }: AudioPlayerProps) {
             type="button"
             onClick={handleRestart}
             aria-label="Reiniciar do começo"
-            className="p-2.5 rounded-xl text-slate-400 hover:text-white hover:bg-white/5 transition-colors"
+            className="p-2.5 rounded-xl text-secondary hover:text-ink hover:bg-muted transition-colors"
           >
             <RotateCcw className="w-4 h-4" />
           </button>
@@ -167,12 +168,12 @@ export function AudioPlayer({ src, onEnded }: AudioPlayerProps) {
             type="button"
             onClick={toggleMute}
             aria-label={isMuted ? "Ativar som" : "Silenciar"}
-            className="p-2 text-slate-400 hover:text-white transition-colors"
+            className="p-2 text-secondary hover:text-ink transition-colors"
           >
             {isMuted || volume === 0 ? (
-              <VolumeX className="w-4 h-4 text-rose-400" />
+              <VolumeX className="w-4 h-4 text-danger" />
             ) : (
-              <Volume2 className="w-4 h-4 text-slate-300" />
+              <Volume2 className="w-4 h-4 text-secondary" />
             )}
           </button>
           <input
@@ -183,7 +184,7 @@ export function AudioPlayer({ src, onEnded }: AudioPlayerProps) {
             value={isMuted ? 0 : volume}
             onChange={handleVolumeChange}
             aria-label="Volume"
-            className="w-16 sm:w-20 h-1 bg-slate-800 rounded-lg appearance-none cursor-pointer"
+            className="w-14 sm:w-20 h-1 bg-track rounded-lg appearance-none cursor-pointer"
           />
         </div>
       </div>

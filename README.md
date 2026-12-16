@@ -10,6 +10,10 @@ A two-in-one voice workspace for speech synthesis and batch transcription.
 - Sonora Scribe validates audio inputs, transcribes files in batches, supports review and exports transcripts.
 - Browser-local history and configurable provider keys; server-side defaults and visitor quotas are optional.
 
+## Interface do estúdio
+
+A página inicial oferece dois caminhos. Acesse [Voice](https://k1-sonora.vercel.app/#estudio-voice) para narrar ou [Scribe](https://k1-sonora.vercel.app/#estudio-scribe) para transcrever. A troca de estúdio mantém o rascunho e a fila na mesma página. [Guia visual e testes](docs/design/design-system.md).
+
 ## Workflow
 
 ```mermaid

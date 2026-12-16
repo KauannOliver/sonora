@@ -17,15 +17,15 @@ export function QuotaBanner({ provider }: QuotaBannerProps) {
   const quota = provider === "elevenlabs" ? usage?.tts : usage?.transcribe;
 
   if (usageUnavailable) {
-    return <p role="status" className="rounded-xl border border-amber-500/30 bg-amber-500/10 p-3 text-xs text-amber-200">O serviço está temporariamente indisponível. Tente novamente em instantes.</p>;
+    return <p role="status" className="rounded-xl border border-accent bg-soft p-3 text-xs text-action">O serviço está temporariamente indisponível. Tente novamente em instantes.</p>;
   }
 
   // ### estado com chave propria ativada pelo usuario ###
   if (isCustom) {
     return (
-      <div className="flex items-center justify-between gap-3 px-4 py-2.5 rounded-xl border border-emerald-500/20 bg-emerald-500/5 text-xs text-emerald-300">
+      <div className="flex items-center justify-between gap-3 px-4 py-2.5 rounded-xl border border-emerald-500/20 bg-emerald-500/5 text-xs text-success">
         <div className="flex items-center gap-2">
-          <CheckCircle2 className="w-4 h-4 text-emerald-400 flex-shrink-0" />
+          <CheckCircle2 className="w-4 h-4 text-success flex-shrink-0" />
           <span>
             <strong>Sua chave própria de {provider === "elevenlabs" ? "ElevenLabs" : "Groq"} está ativa:</strong> o uso segue os limites da sua conta.
           </span>
@@ -33,7 +33,7 @@ export function QuotaBanner({ provider }: QuotaBannerProps) {
         <button
           type="button"
           onClick={() => openModal(provider)}
-          className="underline hover:text-white transition-colors text-[11px] font-medium flex-shrink-0"
+          className="underline hover:text-ink transition-colors text-xs font-medium flex-shrink-0"
         >
           Gerenciar
         </button>
@@ -52,9 +52,9 @@ export function QuotaBanner({ provider }: QuotaBannerProps) {
   // ### aviso de cota gratuita do dia esgotada ###
   if (isExhausted) {
     return (
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3.5 rounded-xl border border-amber-500/30 bg-amber-500/10 text-xs text-amber-200 animate-fade-in">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3.5 rounded-xl border border-accent bg-soft text-xs text-action animate-fade-in">
         <div className="flex items-center gap-2.5">
-          <AlertTriangle className="w-4 h-4 text-amber-400 flex-shrink-0" />
+          <AlertTriangle className="w-4 h-4 text-action flex-shrink-0" />
           <span>
             <strong>Limite gratuito diário atingido:</strong> insira sua chave gratuita de {provider === "elevenlabs" ? "ElevenLabs" : "Groq"} para continuar usando o Sonora sem interrupções.
           </span>
@@ -80,20 +80,19 @@ export function QuotaBanner({ provider }: QuotaBannerProps) {
 
   // ### banner informando saldo restante da cota gratuita ###
   return (
-    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 px-4 py-2 rounded-xl border border-white/5 bg-white/[0.02] text-xs text-slate-400">
-      <div className="flex items-center gap-2 flex-wrap">
-        <Sparkles className="w-3.5 h-3.5 text-violet-400 flex-shrink-0" />
+    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 px-4 py-2 rounded-xl border border-line bg-muted text-xs text-secondary">
+      <div className="flex items-center gap-2">
+        <Sparkles className="w-3.5 h-3.5 text-action flex-shrink-0" />
         <span>
-          Cota Gratuita Sonora:{" "}
-          <strong className="text-slate-200">
+          <strong className="text-ink">
             {provider === "elevenlabs"
-              ? `${quota.remaining.toLocaleString("pt-BR")} caracteres restantes hoje`
-              : `${quota.remaining} transcrições restantes hoje`}
+              ? `${quota.remaining.toLocaleString("pt-BR")} caracteres disponíveis`
+              : `${quota.remaining} transcrições disponíveis`}
           </strong>{" "}
-          (de {provider === "elevenlabs" ? quota.limit.toLocaleString("pt-BR") : quota.limit})
+          de {provider === "elevenlabs" ? quota.limit.toLocaleString("pt-BR") : quota.limit} por dia
         </span>
         {isLow && (
-          <span className="text-[10px] text-amber-400 font-semibold uppercase tracking-wider px-1.5 py-0.5 rounded bg-amber-500/10 border border-amber-500/20">
+          <span className="text-xs text-action font-semibold uppercase tracking-wider px-1.5 py-0.5 rounded bg-soft border border-accent">
             Quase no fim
           </span>
         )}
@@ -102,10 +101,10 @@ export function QuotaBanner({ provider }: QuotaBannerProps) {
       <button
         type="button"
         onClick={() => openModal(provider)}
-        className="inline-flex items-center gap-1 text-[11px] text-violet-300 hover:text-violet-200 hover:underline transition-colors flex-shrink-0"
+        className="inline-flex items-center gap-1 text-xs text-action hover:text-action hover:underline transition-colors flex-shrink-0"
       >
         <Key className="w-3 h-3" />
-        <span>Usar minha própria chave</span>
+        <span>Usar chave própria</span>
       </button>
     </div>
   );

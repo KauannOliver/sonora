@@ -1,5 +1,6 @@
 // ### componente de modal para visualizacao detalhada de uma transcricao individual ###
 "use client";
+import { StudioDialog } from "../studio-dialog";
 
 import React, { useState } from "react";
 import type { TranscriptionHistoryItem } from "@/types/transcription";
@@ -39,26 +40,26 @@ export function TranscriptModal({ item, onClose }: TranscriptModalProps) {
 
   return (
     // ### container modal com backdrop blur e animacao ###
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-md animate-fade-in">
-      <div className="card-glass rounded-3xl w-full max-w-2xl border border-white/10 shadow-2xl overflow-hidden flex flex-col max-h-[85vh] bg-obsidian-900/95">
+    <StudioDialog title="Transcrição" onClose={onClose}>
+      <div className="card-glass rounded-3xl w-full max-w-2xl border border-line shadow-2xl overflow-hidden flex flex-col max-h-[85vh] bg-muted">
         {/* ### cabecalho com nome do arquivo e metadados de audio ### */}
-        <div className="p-6 border-b border-white/10 flex items-start justify-between gap-4">
+        <div className="p-6 border-b border-line flex items-start justify-between gap-4">
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-2xl bg-amber-500/15 text-amber-400 flex items-center justify-center flex-shrink-0 border border-amber-500/30">
+            <div className="w-10 h-10 rounded-2xl bg-soft text-action flex items-center justify-center flex-shrink-0 border border-accent">
               <FileText className="w-5 h-5" />
             </div>
             <div>
-              <h3 className="font-bold text-white text-base truncate max-w-md" title={item.filename}>
+              <h3 className="font-bold text-ink text-base truncate max-w-md" title={item.filename}>
                 {item.filename}
               </h3>
-              <p className="text-xs text-slate-400 mt-0.5">
+              <p className="text-xs text-secondary mt-0.5">
                 {dateStr} • {formatBytes(item.filesize)} {item.duration ? `• ${formatDuration(item.duration)}` : ""}
               </p>
             </div>
           </div>
           <button
             onClick={onClose}
-            className="p-2 rounded-xl text-slate-400 hover:text-white hover:bg-white/10 transition-colors"
+            className="p-2 rounded-xl text-secondary hover:text-ink hover:bg-muted transition-colors"
             aria-label="Fechar"
           >
             <X className="w-5 h-5" />
@@ -68,18 +69,18 @@ export function TranscriptModal({ item, onClose }: TranscriptModalProps) {
         {/* ### corpo com texto verbatim completo e segmentos cronometrados ### */}
         <div className="p-6 overflow-y-auto space-y-5 flex-1">
           <div>
-            <h4 className="text-xs font-bold uppercase tracking-wider text-slate-400 mb-2">
+            <h4 className="text-xs font-bold uppercase tracking-wider text-secondary mb-2">
               Transcrição Verbatim Completa (PT-BR)
             </h4>
-            <div className="p-4 rounded-2xl bg-black/40 border border-white/5 text-sm text-slate-200 leading-relaxed whitespace-pre-wrap selection:bg-amber-500/30">
+            <div className="p-4 rounded-2xl bg-muted border border-line text-sm text-ink leading-relaxed whitespace-pre-wrap selection:bg-soft">
               {item.text || "[Nenhum áudio detectado]"}
             </div>
           </div>
 
           {item.segments && item.segments.length > 0 && (
             <div>
-              <h4 className="text-xs font-bold uppercase tracking-wider text-slate-400 mb-2 flex items-center gap-1.5">
-                <Clock className="w-3.5 h-3.5 text-amber-400" />
+              <h4 className="text-xs font-bold uppercase tracking-wider text-secondary mb-2 flex items-center gap-1.5">
+                <Clock className="w-3.5 h-3.5 text-action" />
                 <span>Segmentos com Marcação de Tempo</span>
               </h4>
               <div className="space-y-1.5 max-h-56 overflow-y-auto pr-1">
@@ -89,12 +90,12 @@ export function TranscriptModal({ item, onClose }: TranscriptModalProps) {
                   return (
                     <div
                       key={i}
-                      className="p-2.5 rounded-xl border border-white/5 bg-white/[0.02] text-xs flex items-start gap-3"
+                      className="p-2.5 rounded-xl border border-line bg-muted text-xs flex items-start gap-3"
                     >
-                      <span className="font-mono text-amber-300 text-[11px] whitespace-nowrap bg-amber-500/10 px-2 py-0.5 rounded border border-amber-500/20">
+                      <span className="font-mono text-action text-xs whitespace-nowrap bg-soft px-2 py-0.5 rounded border border-accent">
                         [{s} → {e}]
                       </span>
-                      <span className="text-slate-300">{seg.text}</span>
+                      <span className="text-secondary">{seg.text}</span>
                     </div>
                   );
                 })}
@@ -104,7 +105,7 @@ export function TranscriptModal({ item, onClose }: TranscriptModalProps) {
         </div>
 
         {/* ### botoes de acao no rodape do modal ### */}
-        <div className="p-5 border-t border-white/10 bg-white/[0.02] flex items-center justify-end gap-2.5">
+        <div className="p-5 border-t border-line bg-muted flex items-center justify-end gap-2.5">
           <button
             type="button"
             onClick={handleCopy}
@@ -112,7 +113,7 @@ export function TranscriptModal({ item, onClose }: TranscriptModalProps) {
           >
             {copied ? (
               <>
-                <Check className="w-3.5 h-3.5 text-emerald-400" />
+                <Check className="w-3.5 h-3.5 text-success" />
                 <span>Copiado!</span>
               </>
             ) : (
@@ -133,6 +134,6 @@ export function TranscriptModal({ item, onClose }: TranscriptModalProps) {
           </button>
         </div>
       </div>
-    </div>
+    </StudioDialog>
   );
 }

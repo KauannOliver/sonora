@@ -26,13 +26,13 @@ export function AdvancedSettings({ settings, onChange, disabled }: AdvancedSetti
     settings.useSpeakerBoost !== TTS_CONFIG.defaultSettings.useSpeakerBoost;
 
   return (
-    <div className="border border-white/5 rounded-2xl bg-white/[0.02] overflow-hidden">
+    <div className="border border-line rounded-2xl bg-muted overflow-hidden">
       {/* Header bar */}
-      <div className="p-4 flex items-center justify-between">
+      <div className="p-3 flex flex-wrap items-center justify-between">
         <div className="flex items-center gap-2">
-          <Sliders className="w-4 h-4 text-violet-400" />
-          <span className="text-xs font-semibold text-slate-300">Estilo de voz:</span>
-          <span className="text-xs font-bold text-violet-300 bg-violet-500/15 px-2 py-0.5 rounded-full border border-violet-500/30">
+          <Sliders className="w-4 h-4 text-action" />
+          <span className="text-xs font-semibold text-secondary">Estilo de voz:</span>
+          <span className="text-xs font-bold text-action bg-soft px-2 py-0.5 rounded-full border border-accent">
             {isModified ? "Personalizado" : "Natural padrão"}
           </span>
         </div>
@@ -40,8 +40,8 @@ export function AdvancedSettings({ settings, onChange, disabled }: AdvancedSetti
         <button
           type="button"
           disabled={disabled}
-          onClick={() => setIsOpen(!isOpen)}
-          className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-300 hover:text-white transition-colors"
+          aria-expanded={isOpen} onClick={() => setIsOpen(!isOpen)}
+          className="inline-flex items-center gap-1.5 text-xs font-semibold text-secondary hover:text-ink transition-colors"
         >
           <span>{isOpen ? "Ocultar ajustes" : "Ajustes avançados"}</span>
           {isOpen ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
@@ -49,15 +49,15 @@ export function AdvancedSettings({ settings, onChange, disabled }: AdvancedSetti
       </div>
 
       {isOpen && (
-        <div className="p-5 pt-3 border-t border-white/5 space-y-5 bg-ink-900/50 animate-fade-in">
+        <div className="p-5 pt-3 border-t border-line space-y-5 bg-muted animate-fade-in">
           {/* Estabilidade */}
           <div className="space-y-1.5">
             <div className="flex items-center justify-between text-xs">
-              <span className="font-semibold text-slate-200">Estabilidade</span>
-              <span className="font-mono text-violet-300">{settings.stability.toFixed(2)}</span>
+              <span className="font-semibold text-ink">Estabilidade</span>
+              <span className="font-mono text-action">{settings.stability.toFixed(2)}</span>
             </div>
             <input
-              type="range"
+              type="range" aria-label="Estabilidade"
               min="0"
               max="1"
               step="0.05"
@@ -68,7 +68,7 @@ export function AdvancedSettings({ settings, onChange, disabled }: AdvancedSetti
               }
               className="w-full"
             />
-            <p className="text-[11px] text-slate-400">
+            <p className="text-xs text-secondary">
               Valores menores tornam a fala mais dinâmica e expressiva. Valores maiores deixam o tom mais estável e uniforme.
             </p>
           </div>
@@ -76,13 +76,13 @@ export function AdvancedSettings({ settings, onChange, disabled }: AdvancedSetti
           {/* Similaridade */}
           <div className="space-y-1.5">
             <div className="flex items-center justify-between text-xs">
-              <span className="font-semibold text-slate-200">Similaridade (Clareza)</span>
-              <span className="font-mono text-violet-300">
+              <span className="font-semibold text-ink">Similaridade (Clareza)</span>
+              <span className="font-mono text-action">
                 {settings.similarityBoost.toFixed(2)}
               </span>
             </div>
             <input
-              type="range"
+              type="range" aria-label="Similaridade"
               min="0"
               max="1"
               step="0.05"
@@ -93,7 +93,7 @@ export function AdvancedSettings({ settings, onChange, disabled }: AdvancedSetti
               }
               className="w-full"
             />
-            <p className="text-[11px] text-slate-400">
+            <p className="text-xs text-secondary">
               Preserva a fidelidade máxima da voz original contra artefatos sonoros.
             </p>
           </div>
@@ -101,11 +101,11 @@ export function AdvancedSettings({ settings, onChange, disabled }: AdvancedSetti
           {/* Estilo */}
           <div className="space-y-1.5">
             <div className="flex items-center justify-between text-xs">
-              <span className="font-semibold text-slate-200">Exagero de Estilo</span>
-              <span className="font-mono text-violet-300">{settings.style.toFixed(2)}</span>
+              <span className="font-semibold text-ink">Exagero de Estilo</span>
+              <span className="font-mono text-action">{settings.style.toFixed(2)}</span>
             </div>
             <input
-              type="range"
+              type="range" aria-label="Exagero de estilo"
               min="0"
               max="1"
               step="0.05"
@@ -116,7 +116,7 @@ export function AdvancedSettings({ settings, onChange, disabled }: AdvancedSetti
               }
               className="w-full"
             />
-            <p className="text-[11px] text-slate-400">
+            <p className="text-xs text-secondary">
               Intensifica a interpretação dramática e nuance emocional da voz.
             </p>
           </div>
@@ -124,11 +124,11 @@ export function AdvancedSettings({ settings, onChange, disabled }: AdvancedSetti
           {/* Velocidade */}
           <div className="space-y-1.5">
             <div className="flex items-center justify-between text-xs">
-              <span className="font-semibold text-slate-200">Velocidade da Narração</span>
-              <span className="font-mono text-violet-300">{settings.speed.toFixed(2)}x</span>
+              <span className="font-semibold text-ink">Velocidade da Narração</span>
+              <span className="font-mono text-action">{settings.speed.toFixed(2)}x</span>
             </div>
             <input
-              type="range"
+              type="range" aria-label="Velocidade"
               min="0.7"
               max="1.2"
               step="0.05"
@@ -139,7 +139,7 @@ export function AdvancedSettings({ settings, onChange, disabled }: AdvancedSetti
               }
               className="w-full"
             />
-            <p className="text-[11px] text-slate-400">
+            <p className="text-xs text-secondary">
               Ajuste entre 0.7x (mais lento e pausado) a 1.2x (mais acelerado).
             </p>
           </div>
@@ -147,24 +147,24 @@ export function AdvancedSettings({ settings, onChange, disabled }: AdvancedSetti
           {/* Speaker Boost Toggle */}
           <div className="pt-2 flex items-center justify-between">
             <div>
-              <span className="text-xs font-semibold text-slate-200 block">
+              <span className="text-xs font-semibold text-ink block">
                 Fidelidade de Timbre (Speaker Boost)
               </span>
-              <span className="text-[11px] text-slate-400 block">
+              <span className="text-xs text-secondary block">
                 Otimiza a similaridade tonal com o falante original.
               </span>
             </div>
 
             <button
               type="button"
-              role="switch"
+              role="switch" aria-label="Reforçar a voz"
               aria-checked={settings.useSpeakerBoost}
               disabled={disabled}
               onClick={() =>
                 onChange({ ...settings, useSpeakerBoost: !settings.useSpeakerBoost })
               }
               className={`w-11 h-6 rounded-full transition-colors relative flex items-center px-0.5 ${
-                settings.useSpeakerBoost ? "bg-violet-600 shadow-[0_0_12px_rgba(139,92,246,0.6)]" : "bg-slate-700"
+                settings.useSpeakerBoost ? "bg-action" : "bg-track"
               }`}
             >
               <span
@@ -182,7 +182,7 @@ export function AdvancedSettings({ settings, onChange, disabled }: AdvancedSetti
                 type="button"
                 disabled={disabled}
                 onClick={handleReset}
-                className="inline-flex items-center gap-1.5 text-xs font-semibold text-violet-400 hover:text-violet-300"
+                className="inline-flex items-center gap-1.5 text-xs font-semibold text-action hover:text-action"
               >
                 <RotateCcw className="w-3.5 h-3.5" />
                 <span>Restaurar padrão Natural</span>

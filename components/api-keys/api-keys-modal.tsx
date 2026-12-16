@@ -137,26 +137,26 @@ export function ApiKeysModal() {
 
   return (
     // ### container modal com backdrop blur e animacao suave ###
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-md animate-fade-in">
-      <div ref={dialogRef} role="dialog" aria-modal="true" aria-label="Chaves de API" className="card-glass rounded-3xl w-full max-w-2xl border border-white/10 shadow-2xl flex flex-col max-h-[90vh] overflow-hidden bg-obsidian-900/95">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 overlay backdrop-blur-md animate-fade-in">
+      <div ref={dialogRef} role="dialog" aria-modal="true" aria-label="Chaves de API" className="card-glass rounded-3xl w-full max-w-2xl border border-line shadow-2xl flex flex-col max-h-[90vh] overflow-hidden bg-muted">
         {/* ### cabecalho do modal com botao de fechar ### */}
-        <div className="p-6 border-b border-white/10 flex items-start justify-between gap-4">
+        <div className="p-6 border-b border-line flex items-start justify-between gap-4">
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-2xl bg-gradient-to-tr from-violet-600 to-indigo-600 flex items-center justify-center text-white shadow-glow-sm flex-shrink-0">
+            <div className="w-10 h-10 rounded-2xl bg-action flex items-center justify-center text-ink flex-shrink-0">
               <Key className="w-5 h-5" />
             </div>
             <div>
-              <h2 className="text-xl font-bold text-white tracking-tight">
-                Gerenciador de Chaves Sonora
+              <h2 className="text-xl font-bold text-ink tracking-tight">
+                Chaves de API
               </h2>
-              <p className="text-xs text-slate-400 mt-0.5">
+              <p className="text-xs text-secondary mt-0.5">
                 Use a cota do Sonora ou informe sua chave de provedor.
               </p>
             </div>
           </div>
           <button
             onClick={closeModal}
-            className="p-2 rounded-xl text-slate-400 hover:text-white hover:bg-white/10 transition-colors"
+            className="p-2 rounded-xl text-secondary hover:text-ink hover:bg-muted transition-colors"
             aria-label="Fechar modal"
           >
             <X className="w-5 h-5" />
@@ -165,11 +165,11 @@ export function ApiKeysModal() {
 
         {/* ### aviso amigavel quando a cota gratuita for esgotada ### */}
         {modalReason && (
-          <div className="mx-6 mt-4 p-4 rounded-2xl bg-amber-500/10 border border-amber-500/30 text-amber-200 text-xs flex items-start gap-3 animate-fade-in">
-            <AlertTriangle className="w-5 h-5 text-amber-400 flex-shrink-0 mt-0.5" />
+          <div className="mx-6 mt-4 p-4 rounded-2xl bg-soft border border-accent text-action text-xs flex items-start gap-3 animate-fade-in">
+            <AlertTriangle className="w-5 h-5 text-action flex-shrink-0 mt-0.5" />
             <div>
-              <span className="font-semibold block text-amber-300">
-                Aviso de Cota do Plano Gratuito
+              <span className="font-semibold block text-action">
+                Cota gratuita
               </span>
               <span>{modalReason}</span>
             </div>
@@ -177,27 +177,27 @@ export function ApiKeysModal() {
         )}
 
         {/* ### abas dos provedores elevenlabs e groq ### */}
-        <div className="px-6 pt-4 flex gap-2 border-b border-white/10">
+        <div className="px-6 pt-4 flex gap-2 border-b border-line">
           {(["elevenlabs", "groq"] as Provider[]).map((p) => {
             const pInfo = PROVIDERS[p];
             const hasCustom = Boolean(keys[p]);
             const isSelected = currentProvider === p;
             return (
               <button
-                key={p}
+                key={p} aria-pressed={isSelected}
                 onClick={() => setCurrentProvider(p)}
                 className={`flex items-center gap-2 px-4 py-2.5 rounded-t-xl text-sm font-semibold transition-all relative ${
                   isSelected
-                    ? "text-white bg-white/[0.08] border-b-2 border-violet-500"
-                    : "text-slate-400 hover:text-slate-200 hover:bg-white/[0.03]"
+                    ? "text-ink bg-muted border-b-2 border-accent"
+                    : "text-secondary hover:text-ink hover:bg-muted"
                 }`}
               >
                 <span>{pInfo.name}</span>
-                <span className="text-[10px] text-slate-400 font-normal">
+                <span className="text-xs text-secondary font-normal">
                   ({pInfo.service})
                 </span>
                 {hasCustom && (
-                  <span className="w-2 h-2 rounded-full bg-emerald-400 shadow-[0_0_8px_#34d399]" />
+                  <span className="w-2 h-2 rounded-full bg-emerald-400" />
                 )}
               </button>
             );
@@ -205,54 +205,54 @@ export function ApiKeysModal() {
         </div>
 
         {/* ### corpo do modal com orientacoes e inputs ### */}
-        <div className="p-6 overflow-y-auto space-y-6 flex-1 text-slate-300 text-sm">
+        <div className="p-6 overflow-y-auto space-y-6 flex-1 text-secondary text-sm">
           {/* ### card com status operacional atual ### */}
-          <div className="p-4 rounded-2xl border border-white/10 bg-white/[0.02] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div className="p-4 rounded-2xl border border-line bg-muted flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div className="flex items-center gap-3">
               <div
                 className={`w-3 h-3 rounded-full ${
                   isCustomKeyActive
-                    ? "bg-emerald-400 shadow-[0_0_12px_#34d399]"
-                    : "bg-indigo-400 shadow-[0_0_12px_#818cf8]"
+                    ? "bg-emerald-400"
+                    : "bg-action"
                 }`}
               />
               <div>
-                <span className="text-xs text-slate-400 block">Modo em operação:</span>
-                <span className="font-semibold text-white">
+                <span className="text-xs text-secondary block">Modo de uso</span>
+                <span className="font-semibold text-ink">
                   {isCustomKeyActive
                     ? `Sua chave própria de ${info.name}`
-                    : `Chave gratuita integrada do Sonora`}
+                    : `Cota gratuita do Sonora`}
                 </span>
               </div>
             </div>
 
-            <div className="text-xs text-slate-400">
+            <div className="text-xs text-secondary">
               {isCustomKeyActive ? (
-                <span className="text-emerald-400 font-medium">Uso conforme os limites da sua conta</span>
+                <span className="text-success font-medium">Uso conforme os limites da sua conta</span>
               ) : (
-                <span className="text-slate-400">{info.freeTier}</span>
+                <span className="text-secondary">{info.freeTier}</span>
               )}
             </div>
           </div>
 
           {/* ### guia passo a passo para criar chave gratuita ### */}
           <div className="space-y-3">
-            <h3 className="text-xs font-bold text-slate-400 uppercase tracking-wider flex items-center gap-2">
-              <Info className="w-3.5 h-3.5 text-violet-400" />
+            <h3 className="text-xs font-bold text-secondary uppercase tracking-wider flex items-center gap-2">
+              <Info className="w-3.5 h-3.5 text-action" />
               Como obter sua chave gratuita ({info.name})
             </h3>
 
-            <div className="p-4 rounded-2xl border border-white/5 bg-black/40 space-y-2.5 text-xs text-slate-300">
+            <div className="p-4 rounded-2xl border border-line bg-muted space-y-2.5 text-xs text-secondary">
               <ol className="list-decimal list-inside space-y-2">
                 {info.steps.map((step, idx) => (
                   <li key={idx} className="leading-relaxed">
-                    <span className="text-slate-200">{step}</span>
+                    <span className="text-ink">{step}</span>
                   </li>
                 ))}
               </ol>
 
               {info.permissionsNote && (
-                <p className="pt-1 text-[11px] text-amber-300/90 flex items-start gap-1.5">
+                <p className="pt-1 text-xs text-action flex items-start gap-1.5">
                   <AlertTriangle className="w-3.5 h-3.5 flex-shrink-0 mt-0.5" />
                   <span>{info.permissionsNote}</span>
                 </p>
@@ -266,7 +266,7 @@ export function ApiKeysModal() {
                   className="btn-secondary btn-sm gap-1.5 inline-flex"
                 >
                   <span>Criar conta grátis</span>
-                  <ExternalLink className="w-3 h-3 text-slate-400" />
+                  <ExternalLink className="w-3 h-3 text-secondary" />
                 </a>
                 <a
                   href={info.keysUrl}
@@ -275,7 +275,7 @@ export function ApiKeysModal() {
                   className="btn-secondary btn-sm gap-1.5 inline-flex"
                 >
                   <span>Abrir página de API Keys</span>
-                  <ExternalLink className="w-3 h-3 text-slate-400" />
+                  <ExternalLink className="w-3 h-3 text-secondary" />
                 </a>
               </div>
             </div>
@@ -283,10 +283,10 @@ export function ApiKeysModal() {
 
           {/* ### campo de insercao de chave de api ### */}
           <div className="space-y-2">
-            <label className="label justify-between">
+            <label htmlFor="provider-secret" className="label justify-between">
               <span>Sua chave de API ({info.name})</span>
               {isCustomKeyActive && (
-                <span className="text-xs text-slate-400 font-mono">
+                <span className="text-xs text-secondary font-mono">
                   Ativa: {maskKey(keys[currentProvider] || "")}
                 </span>
               )}
@@ -294,7 +294,7 @@ export function ApiKeysModal() {
 
             <div className="relative">
               <input
-                type="password"
+                id="provider-secret" type="password"
                 value={inputValue}
                 onChange={(e) => {
                   setInputValue(e.target.value);
@@ -307,7 +307,7 @@ export function ApiKeysModal() {
                 type="button"
                 onClick={handleTestKey}
                 disabled={isValidating || !inputValue.trim()}
-                className="absolute right-1.5 top-1.5 btn-secondary btn-sm text-[11px] py-1 px-3"
+                className="absolute right-1.5 top-1.5 btn-secondary btn-sm text-xs py-1 px-3"
               >
                 {isValidating ? (
                   <>
@@ -325,24 +325,24 @@ export function ApiKeysModal() {
               <div
                 className={`p-3 rounded-xl text-xs flex items-start gap-2.5 animate-fade-in ${
                   validationResult.success
-                    ? "bg-emerald-500/10 border border-emerald-500/30 text-emerald-300"
-                    : "bg-rose-500/10 border border-rose-500/30 text-rose-300"
+                    ? "bg-emerald-500/10 border border-emerald-500/30 text-success"
+                    : "bg-rose-500/10 border border-rose-500/30 text-danger"
                 }`}
               >
                 {validationResult.success ? (
-                  <CheckCircle2 className="w-4 h-4 text-emerald-400 flex-shrink-0 mt-0.5" />
+                  <CheckCircle2 className="w-4 h-4 text-success flex-shrink-0 mt-0.5" />
                 ) : (
-                  <AlertTriangle className="w-4 h-4 text-rose-400 flex-shrink-0 mt-0.5" />
+                  <AlertTriangle className="w-4 h-4 text-danger flex-shrink-0 mt-0.5" />
                 )}
                 <span>{validationResult.message}</span>
               </div>
             )}
           </div>
 
-          <label className="flex items-center gap-2 text-sm text-slate-300"><input type="checkbox" checked={remember} onChange={(event) => setRemember(event.target.checked)} /> Manter chave neste navegador</label>
+          <label className="flex items-center gap-2 text-sm text-secondary"><input type="checkbox" checked={remember} onChange={(event) => setRemember(event.target.checked)} /> Manter chave neste navegador</label>
           {/* Informação sobre credenciais */}
-          <div className="p-3.5 rounded-xl border border-white/5 bg-white/[0.02] flex items-start gap-2.5 text-[11px] text-slate-400">
-            <ShieldCheck className="w-4 h-4 text-emerald-400 flex-shrink-0 mt-0.5" />
+          <div className="p-3.5 rounded-xl border border-line bg-muted flex items-start gap-2.5 text-xs text-secondary">
+            <ShieldCheck className="w-4 h-4 text-success flex-shrink-0 mt-0.5" />
             <span>
               A chave fica nesta sessão e é enviada ao servidor para acessar o provedor. Você pode optar por mantê-la neste navegador.
             </span>
@@ -350,7 +350,7 @@ export function ApiKeysModal() {
         </div>
 
         {/* ### acoes no rodape do modal ### */}
-        <div className="p-5 border-t border-white/10 bg-white/[0.02] flex flex-col sm:flex-row items-center justify-between gap-3">
+        <div className="p-5 border-t border-line bg-muted flex flex-col sm:flex-row items-center justify-between gap-3">
           <div>
             {isCustomKeyActive && (
               <button

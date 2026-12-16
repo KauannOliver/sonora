@@ -1,5 +1,7 @@
 "use client";
 
+import { Motif } from "../motif";
+
 // ### importação de dependências do react e componentes do estúdio voice ###
 import React, { useState, useEffect, useRef, useCallback } from "react";
 import { TextInput } from "./text-input";
@@ -15,30 +17,28 @@ import {
   ClientVoiceSettings,
   GenerationHistoryItem,
 } from "@/types/elevenlabs";
-import { STORAGE_KEYS, TTS_CONFIG, PRODUCT_TTS } from "@/lib/constants";
+import { STORAGE_KEYS, TTS_CONFIG } from "@/lib/constants";
 import {
-  Sparkles,
+
   Loader2,
   AudioWaveform,
   AlertTriangle,
   History,
-  Key,
-  Volume2,
-  Bookmark,
+
 } from "lucide-react";
 
 // ### modelos de texto pré-configurados para teste instantâneo ###
 const QUICK_TEMPLATES = [
   {
-    label: "Podcast & Intro",
+    label: "Podcast",
     text: "Sejam muito bem-vindos ao episódio de hoje! Prepare-se, porque o tema que vamos debater agora vai mudar completamente a forma como você enxerga a tecnologia no Brasil.",
   },
   {
-    label: "Roteiro de Vídeo",
+    label: "Vídeo",
     text: "Você sabia que mais de 80% das pessoas retêm melhor a informação quando ouvem uma narração natural e expressiva? É exatamente esse o poder que a inteligência artificial traz para os seus conteúdos.",
   },
   {
-    label: "Comercial / Spot",
+    label: "Comercial",
     text: "Chegou o momento de levar o seu projeto para o próximo nível. Qualidade de áudio cristalina, vozes cativantes e entrega instantânea. Experimente agora mesmo!",
   },
 ];
@@ -244,7 +244,7 @@ export function TtsGenerator() {
 
       setTimeout(() => {
         if (resultRef.current) {
-          resultRef.current.scrollIntoView({ behavior: "smooth", block: "nearest" });
+          resultRef.current.scrollIntoView({ block: "nearest" });
         }
       }, 100);
     } catch (err: unknown) {
@@ -256,12 +256,12 @@ export function TtsGenerator() {
   };
 
   const handleSelectHistoryItem = (item: GenerationHistoryItem) => {
-    setText(item.text);
+    handleTextChange(item.text);
     if (voices.some((v) => v.voiceId === item.voiceId)) {
-      setSelectedVoiceId(item.voiceId);
+      handleVoiceSelect(item.voiceId);
     }
     if (item.settings) {
-      setSettings(item.settings);
+      handleSettingsChange(item.settings);
     }
     setAudioUrl(null);
   };
@@ -286,164 +286,45 @@ export function TtsGenerator() {
   };
 
   const isButtonDisabled =
-    text.trim().length === 0 || !selectedVoiceId || isGenerating || isLoadingVoices;
+    text.trim().length === 0 || !selectedVoiceId || isGenerating || isLoadingVoices || text.length > TTS_CONFIG.maxCharacters;
 
   return (
-    <section id="estudio-voice" className="py-14 sm:py-20 relative">
-      <div className="container-app">
-        {/* ### container principal do estúdio sonora voice ### */}
-        <div className="glass-card p-6 sm:p-10 lg:p-12 relative overflow-hidden border border-violet-500/20">
-          {/* ### iluminação suave de fundo ### */}
-          <div className="absolute top-0 right-1/4 w-[450px] h-[450px] bg-violet-600/10 rounded-full blur-3xl pointer-events-none" />
-
-          {/* ### cabeçalho do estúdio ### */}
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-5 pb-7 border-b border-white/[0.08]">
-            <div className="flex items-start gap-3">
-              <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-violet-500/15 text-violet-300">
-                <Volume2 className="h-5 w-5" aria-hidden="true" />
-              </span>
-              <div>
-                <p className="text-xs font-semibold text-violet-300">Texto para voz</p>
-                <h2 className="font-display text-2xl font-semibold tracking-tight text-white sm:text-3xl">{PRODUCT_TTS}</h2>
-                <p className="mt-1 text-sm text-slate-300">Escreva ou cole o texto e escolha uma voz para gerar um MP3.</p>
-              </div>
-            </div>
-
-            {/* ### atalhos de gerenciamento e histórico ### */}
-            <div className="flex items-center gap-2 flex-wrap flex-shrink-0">
-              <button
-                type="button"
-                onClick={() => openModal("elevenlabs")}
-                className="glass-button text-xs py-2 px-3.5"
-                title="Configurar chave de API ElevenLabs"
-              >
-                <Key className="w-3.5 h-3.5 text-violet-400" />
-                <span>Configurar Chave</span>
-              </button>
-
-              {history.length > 0 && (
-                <button
-                  type="button"
-                  onClick={() => setIsHistoryOpen(true)}
-                  className="glass-button text-xs py-2 px-3.5"
-                >
-                  <History className="w-3.5 h-3.5 text-violet-400" />
-                  <span>Histórico ({history.length})</span>
-                </button>
-              )}
-            </div>
-          </div>
-
-          {/* ### banner de cota de uso gratuita ### */}
-          <div className="mt-6">
-            <QuotaBanner provider="elevenlabs" />
-          </div>
-
-          {/* ### templates rápidos de teste ### */}
-          <div className="mt-6 flex items-center gap-2 flex-wrap">
-            <span className="text-xs text-slate-400 font-medium flex items-center gap-1">
-              <Bookmark className="w-3.5 h-3.5 text-violet-400" />
-              <span>Modelos rápidos:</span>
-            </span>
-            {QUICK_TEMPLATES.map((tmpl, idx) => (
-              <button
-                key={idx}
-                type="button"
-                onClick={() => handleTextChange(tmpl.text)}
-                disabled={isGenerating}
-                className="px-2.5 py-1 rounded-lg text-xs font-medium bg-white/[0.03] hover:bg-white/[0.08] text-slate-300 hover:text-white border border-white/5 transition-all"
-              >
-                {tmpl.label}
-              </button>
-            ))}
-          </div>
-
-          {/* ### formulário principal de geração de áudio ### */}
-          <div className="mt-6 space-y-6">
-            <TextInput
-              text={text}
-              onChange={handleTextChange}
-              disabled={isGenerating}
-            />
-
-            <VoiceSelector
-              voices={voices}
-              selectedVoiceId={selectedVoiceId}
-              onSelectVoice={handleVoiceSelect}
-              isLoading={isLoadingVoices}
-              error={voicesError}
-              onRetry={fetchVoices}
-              hasPtBr={hasPtBr}
-            />
-
-            <AdvancedSettings
-              settings={settings}
-              onChange={handleSettingsChange}
-              disabled={isGenerating}
-            />
-
-            {/* ### exibição de mensagem de erro da api ### */}
-            {generationError && (
-              <div className="p-4 rounded-2xl bg-rose-500/10 border border-rose-500/30 text-rose-300 text-xs sm:text-sm flex items-start gap-3 animate-fade-in">
-                <AlertTriangle className="w-5 h-5 text-rose-400 mt-0.5 flex-shrink-0" />
-                <div className="flex-1 space-y-1">
-                  <p className="font-semibold text-rose-200">Não foi possível concluir a síntese</p>
-                  <p className="text-xs text-rose-300/90 leading-relaxed">{generationError}</p>
-                </div>
-              </div>
-            )}
-
-            {/* ### botão de disparo para síntese ### */}
-            <div className="pt-2">
-              <button
-                type="button"
-                disabled={isButtonDisabled}
-                onClick={handleGenerate}
-                className={`w-full py-4 px-6 rounded-2xl font-bold text-base flex items-center justify-center gap-3 transition-all ${
-                  isButtonDisabled
-                    ? "bg-white/[0.04] text-slate-500 cursor-not-allowed border border-white/5"
-                    : "btn-primary"
-                }`}
-              >
-                {isGenerating ? (
-                  <>
-                    <Loader2 className="w-5 h-5 animate-spin" />
-                    <span>Sintetizando fala natural com IA...</span>
-                  </>
-                ) : (
-                  <>
-                    <Sparkles className="w-5 h-5" />
-                    <span>Gerar Narração em MP3</span>
-                  </>
-                )}
-              </button>
-            </div>
-          </div>
-
-          {/* ### exibição do resultado sintetizado ### */}
-          <div ref={resultRef}>
-            {audioUrl && lastGeneratedInfo ? (
-              <GenerationResult
-                audioUrl={audioUrl}
-                voiceName={lastGeneratedInfo.voiceName}
-                characterCount={lastGeneratedInfo.charCount}
-                onGenerateAgain={() => {
-                  setAudioUrl(null);
-                  const el = document.getElementById("estudio-voice");
-                  if (el) el.scrollIntoView({ behavior: "smooth" });
-                }}
-              />
-            ) : (
-              <div className="mt-8 pt-8 border-t border-white/[0.08] flex items-center justify-center gap-2.5 text-slate-500 text-xs py-4">
-                <AudioWaveform className="w-4 h-4 text-slate-600" />
-                <span>O áudio gerado aparecerá aqui pronto para reprodução e download em MP3.</span>
-              </div>
-            )}
+    <section id="estudio-voice" className="workspace">
+      <div className="workspace-heading">
+        <div><span className="index">01</span><h1>Voice<span>.</span></h1><p>Transforme seu texto em uma narração.</p></div>
+        <Motif type="voice" />
+        {history.length > 0 && <button onClick={() => setIsHistoryOpen(true)} className="btn-secondary"><History size={17}/> Histórico ({history.length})</button>}
+      </div>
+      <QuotaBanner provider="elevenlabs" />
+      <div className="editor">
+        <div className="writing">
+          <TextInput text={text} onChange={handleTextChange} disabled={isGenerating}/>
+          <div className="templates">
+            <span>Exemplos</span>
+            {QUICK_TEMPLATES.map(tmpl => <button key={tmpl.label} onClick={() => handleTextChange(tmpl.text)} disabled={isGenerating}>{tmpl.label}</button>)}
           </div>
         </div>
+        <aside className="tools">
+          <VoiceSelector voices={voices} selectedVoiceId={selectedVoiceId} onSelectVoice={handleVoiceSelect}
+            isLoading={isLoadingVoices} error={voicesError} onRetry={fetchVoices} hasPtBr={hasPtBr}/>
+          <AdvancedSettings settings={settings} onChange={handleSettingsChange} disabled={isGenerating}/>
+        </aside>
+        <div className="generate">
+          {generationError && <p className="error" role="alert"><AlertTriangle size={20}/>{generationError}</p>}
+          <button className="btn-primary w-full" disabled={isButtonDisabled} onClick={handleGenerate}>
+            {isGenerating ? <><Loader2 className="animate-spin" /> Gerando narração…</> : <><AudioWaveform /> Gerar narração em MP3</>}
+          </button>
+        </div>
       </div>
-
-      {/* ### gaveta de histórico de sínteses gravadas ### */}
+      <div ref={resultRef}>
+        {audioUrl && lastGeneratedInfo && (
+          <GenerationResult audioUrl={audioUrl} voiceName={lastGeneratedInfo.voiceName}
+            characterCount={lastGeneratedInfo.charCount} onGenerateAgain={() => {
+              setAudioUrl(null);
+              document.getElementById("tts-text-input")?.focus();
+            }} />
+        )}
+      </div>
       <HistoryDrawer
         isOpen={isHistoryOpen}
         onClose={() => setIsHistoryOpen(false)}

@@ -52,19 +52,19 @@ export function TranscriptionHistory({
   };
 
   return (
-    <section id="historico-transcricoes" className="py-12 relative border-t border-white/5">
-      <div className="container-app space-y-6">
+    <section id="historico-transcricoes" className="py-12 relative border-t border-line">
+      <div className="space-y-6">
         {/* Cabeçalho da seção */}
         <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
           <div>
             <div className="flex items-center gap-2">
-              <History className="w-5 h-5 text-orange-400" />
-              <h3 className="text-xl sm:text-2xl font-bold text-white tracking-tight">
-                Histórico de Transcrições
+              <History className="w-5 h-5 text-action" />
+              <h3 className="text-xl sm:text-2xl font-bold text-ink tracking-tight">
+                Histórico de transcrições
               </h3>
             </div>
-            <p className="text-xs sm:text-sm text-slate-400 mt-1">
-              Todas as transcrições salvas localmente no navegador ({history.length} itens gravados).
+            <p className="text-xs sm:text-sm text-secondary mt-1">
+              Salvo neste navegador · {history.length} {history.length === 1 ? "arquivo" : "arquivos"}
             </p>
           </div>
 
@@ -75,8 +75,8 @@ export function TranscriptionHistory({
               onClick={handleExportAll}
               className="btn-secondary btn-sm inline-flex items-center gap-1.5"
             >
-              <Download className="w-3.5 h-3.5 text-orange-400" />
-              <span>Baixar Consolidado Geral</span>
+              <Download className="w-3.5 h-3.5 text-action" />
+              <span>Baixar tudo</span>
             </button>
 
             <button
@@ -98,9 +98,9 @@ export function TranscriptionHistory({
         {/* Barra de busca */}
         {history.length > 0 && (
           <div className="relative">
-            <Search className="w-4 h-4 text-slate-500 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+            <Search className="w-4 h-4 text-secondary absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
             <input
-              type="text"
+              type="search" aria-label="Buscar transcrições"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="Buscar por nome do arquivo de áudio ou palavra falada..."
@@ -111,15 +111,15 @@ export function TranscriptionHistory({
 
         {/* Lista de itens */}
         {history.length === 0 ? (
-          <div className="p-12 text-center rounded-3xl border border-white/5 bg-white/[0.02] text-slate-500 text-sm space-y-2">
-            <FileAudio className="w-8 h-8 text-slate-600 mx-auto" />
+          <div className="p-12 text-center rounded-3xl border border-line bg-muted text-secondary text-sm space-y-2">
+            <FileAudio className="w-8 h-8 text-secondary mx-auto" />
             <p>Nenhuma transcrição gravada no histórico ainda.</p>
-            <p className="text-xs text-slate-600">
+            <p className="text-xs text-secondary">
               Seus lotes de áudio transcritos aparecerão aqui automaticamente.
             </p>
           </div>
         ) : filtered.length === 0 ? (
-          <div className="p-8 text-center rounded-2xl border border-white/5 bg-white/[0.02] text-slate-400 text-xs">
+          <div className="p-8 text-center rounded-2xl border border-line bg-muted text-secondary text-xs">
             Nenhuma transcrição encontrada para &ldquo;{search}&rdquo;.
           </div>
         ) : (
@@ -136,22 +136,22 @@ export function TranscriptionHistory({
               return (
                 <div
                   key={item.id}
-                  className="card-soft p-5 flex flex-col justify-between space-y-3 hover:border-orange-500/30 transition-all group"
+                  className="card-soft p-5 flex flex-col justify-between space-y-3 hover:border-accent transition-all group"
                 >
                   <div className="space-y-2">
                     <div className="flex items-start justify-between gap-3">
                       <div className="flex items-center gap-2.5 overflow-hidden">
-                        <div className="w-8 h-8 rounded-xl bg-orange-500/10 text-orange-400 flex items-center justify-center flex-shrink-0 border border-orange-500/20">
+                        <div className="w-8 h-8 rounded-xl bg-soft text-action flex items-center justify-center flex-shrink-0 border border-accent">
                           <FileAudio className="w-4 h-4" />
                         </div>
                         <div className="overflow-hidden">
                           <h4
-                            className="font-semibold text-white text-sm truncate"
+                            className="font-semibold text-ink text-sm truncate"
                             title={item.filename}
                           >
                             {item.filename}
                           </h4>
-                          <span className="text-[11px] text-slate-500 flex items-center gap-1.5 mt-0.5">
+                          <span className="text-xs text-secondary flex items-center gap-1.5 mt-0.5">
                             <Calendar className="w-3 h-3" />
                             <span>{dateStr}</span>
                             <span>•</span>
@@ -169,20 +169,20 @@ export function TranscriptionHistory({
                       <button
                         type="button"
                         onClick={() => onDeleteItem(item.id)}
-                        className="opacity-0 group-hover:opacity-100 p-1 text-slate-500 hover:text-rose-400 transition-opacity"
+                        className="p-1 text-secondary hover:text-danger transition-opacity"
                         title="Remover este item"
                       >
                         <Trash2 className="w-4 h-4" />
                       </button>
                     </div>
 
-                    <p className="text-xs text-slate-300 line-clamp-3 italic leading-relaxed pt-1">
+                    <p className="text-xs text-secondary line-clamp-3 italic leading-relaxed pt-1">
                       &ldquo;{preview}&rdquo;
                     </p>
                   </div>
 
-                  <div className="pt-2 border-t border-white/5 flex items-center justify-between">
-                    <span className="text-[10px] text-slate-500 font-mono">
+                  <div className="pt-2 border-t border-line flex items-center justify-between">
+                    <span className="text-xs text-secondary font-mono">
                       {item.keyUsed || "Groq Whisper"}
                     </span>
 
@@ -190,7 +190,7 @@ export function TranscriptionHistory({
                       <button
                         type="button"
                         onClick={() => onOpenItem(item)}
-                        className="btn-ghost btn-sm text-[11px] py-1 px-2.5 inline-flex items-center gap-1"
+                        className="btn-ghost btn-sm text-xs py-1 px-2.5 inline-flex items-center gap-1"
                       >
                         <Eye className="w-3 h-3" />
                         <span>Ver</span>
@@ -199,9 +199,9 @@ export function TranscriptionHistory({
                       <button
                         type="button"
                         onClick={() => handleDownloadSingle(item)}
-                        className="btn-secondary btn-sm text-[11px] py-1 px-2.5 inline-flex items-center gap-1"
+                        className="btn-secondary btn-sm text-xs py-1 px-2.5 inline-flex items-center gap-1"
                       >
-                        <Download className="w-3 h-3 text-orange-400" />
+                        <Download className="w-3 h-3 text-action" />
                         <span>TXT</span>
                       </button>
                     </div>

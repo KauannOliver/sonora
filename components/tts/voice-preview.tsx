@@ -20,7 +20,7 @@ export function VoicePreview({
 }: VoicePreviewProps) {
   if (!previewUrl) {
     return (
-      <span className="text-[10px] text-slate-500 italic">
+      <span className="text-xs text-secondary italic">
         Sem amostra
       </span>
     );
@@ -40,8 +40,8 @@ export function VoicePreview({
       aria-label={isPlaying ? `Pausar amostra de ${voiceName}` : `Ouvir amostra de ${voiceName}`}
       className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-medium transition-all ${
         isPlaying
-          ? "bg-violet-500/20 text-violet-300 border border-violet-500/40 shadow-[0_0_12px_rgba(139,92,246,0.3)] animate-pulse"
-          : "bg-white/[0.05] text-slate-300 hover:bg-white/[0.1] hover:text-white border border-white/5"
+          ? "bg-soft text-action border border-accent animate-pulse"
+          : "bg-muted text-secondary hover:bg-muted hover:text-ink border border-line"
       }`}
     >
       {isPlaying ? (
@@ -51,7 +51,7 @@ export function VoicePreview({
         </>
       ) : (
         <>
-          <Volume2 className="w-3 h-3 text-violet-400" />
+          <Volume2 className="w-3 h-3 text-action" />
           <span>Ouvir</span>
         </>
       )}

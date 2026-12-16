@@ -39,8 +39,8 @@ export function TextInput({ text, onChange, disabled }: TextInputProps) {
       {/* ### cabecalho com rotulo e botoes de acao rapida ### */}
       <div className="flex items-center justify-between">
         <label htmlFor="tts-text-input" className="label">
-          <FileText className="w-4 h-4 text-violet-400" />
-          <span>Texto para conversão</span>
+          <FileText className="w-4 h-4 text-action" />
+          <span>Roteiro</span>
         </label>
 
         <div className="flex items-center gap-2">
@@ -48,7 +48,7 @@ export function TextInput({ text, onChange, disabled }: TextInputProps) {
             <button
               type="button"
               onClick={handleClear}
-              className="text-xs text-slate-400 hover:text-rose-400 transition-colors inline-flex items-center gap-1"
+              className="text-xs text-secondary hover:text-danger transition-colors inline-flex items-center gap-1"
               title="Limpar texto"
             >
               <Trash2 className="w-3.5 h-3.5" />
@@ -60,7 +60,7 @@ export function TextInput({ text, onChange, disabled }: TextInputProps) {
             <button
               type="button"
               onClick={handlePaste}
-              className="text-xs text-violet-400 hover:text-violet-300 transition-colors inline-flex items-center gap-1"
+              className="text-xs text-action hover:text-action transition-colors inline-flex items-center gap-1"
               title="Colar da área de transferência"
             >
               <Clipboard className="w-3.5 h-3.5" />
@@ -77,8 +77,9 @@ export function TextInput({ text, onChange, disabled }: TextInputProps) {
           value={text}
           onChange={(e) => onChange(e.target.value)}
           disabled={disabled}
-          placeholder="Digite ou cole aqui o texto em português que você deseja transformar em voz natural..."
-          rows={6}
+          placeholder="Escreva ou cole o texto da sua narração…"
+          rows={9}
+          aria-invalid={isOverLimit} aria-describedby="char-count"
           className={`input resize-y min-h-[140px] text-sm leading-relaxed p-4 ${
             isOverLimit
               ? "border-rose-500 focus:border-rose-500 focus:ring-rose-500/20"
@@ -86,15 +87,15 @@ export function TextInput({ text, onChange, disabled }: TextInputProps) {
           }`}
         />
 
-        {/* ### contador flutuante de caracteres com destaque visual por limite ### */}
-        <div className="absolute right-3 bottom-3 flex items-center gap-2">
+        {/* ### contador de caracteres com destaque visual por limite ### */}
+        <div id="char-count" className="flex justify-end mt-2">
           <span
             className={`text-xs font-mono px-2 py-0.5 rounded-md ${
               isOverLimit
-                ? "bg-rose-500/20 text-rose-300 border border-rose-500/30 font-bold"
+                ? "bg-rose-500/20 text-danger border border-rose-500/30 font-bold"
                 : isNearLimit
-                ? "bg-amber-500/20 text-amber-300 border border-amber-500/30"
-                : "bg-black/60 text-slate-400 border border-white/5"
+                ? "bg-soft text-action border border-accent"
+                : "bg-transparent text-secondary border border-line"
             }`}
           >
             {currentLength.toLocaleString("pt-BR")} / {maxLength.toLocaleString("pt-BR")} caracteres
